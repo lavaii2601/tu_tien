@@ -27,6 +27,8 @@ export interface MinimapData {
   monsters: { x: number; y: number; boss: boolean }[];
   npcs: { x: number; y: number; marker: string | null }[];
   portals: { x: number; y: number; w: number; h: number; label: string }[];
+  players: { x: number; y: number; party: boolean }[];
+  guide: { x: number; y: number; final: boolean } | null;
 }
 
 /** What the DOM UI may ask of the running world. Keeps UI code independent of Phaser. */

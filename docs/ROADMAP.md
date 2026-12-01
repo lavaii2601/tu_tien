@@ -18,7 +18,7 @@ Thứ tự phát triển theo bản thiết kế gốc. ✅ đã có trong MVP, 
 | 12 | Boss nhiều giai đoạn | ✅ |
 | 13 | Cốt truyện Chương I | ✅ |
 | 14 | Tài khoản & lưu đám mây | ✅ |
-| 15 | Multiplayer | ⏭ |
+| 15 | Multiplayer presence & tổ đội | ✅ (1 instance) |
 
 ## Giai đoạn 2 — Hoàn thiện MVP
 
@@ -33,11 +33,11 @@ Thứ tự phát triển theo bản thiết kế gốc. ✅ đã có trong MVP, 
 
 Mục tiêu: nhìn thấy người chơi khác trong cùng khu vực, tổ đội đánh boss, chat. Không làm MMO quy mô lớn ngay.
 
-1. **Gateway WebSocket** (NestJS `@WebSocketGateway`, xác thực bằng JWT hiện có). Mỗi khu vực là một "phòng".
-2. **Đồng bộ vị trí**: client gửi input/vị trí 10–15 lần/giây, server phát lại snapshot; client nội suy. Quái và boss của khu vực chung chạy trên server.
+1. ✅ **Gateway WebSocket** (NestJS `@WebSocketGateway`, xác thực bằng JWT hiện có). Mỗi khu vực là một "phòng".
+2. ✅ **Presence vị trí**: client gửi vị trí 12 lần/giây, server phát snapshot/upsert theo phòng; client nội suy và hiển thị trên map/minimap. ⏭ Quái và boss khu vực chung vẫn cần chuyển lên server.
 3. **Chuyển quyền làm chủ**: luật chiến đấu đã nằm trong `shared` (`computeDamage`, chỉ số, cảnh giới) nên server tính sát thương và phần thưởng; bản lưu không còn do client gửi lên nguyên khối mà do server ghi theo sự kiện.
-4. **Redis**: presence, pub/sub giữa nhiều instance, giới hạn tần suất dùng chung (thay bộ đếm trong bộ nhớ hiện tại). `docker compose --profile realtime` đã có sẵn Redis.
-5. Tổ đội, chat khu vực/thế giới/tông môn, giao dịch trực tiếp giữa người chơi.
+4. **Redis**: presence, pub/sub giữa nhiều instance, giới hạn tần suất dùng chung (thay bộ đếm trong bộ nhớ hiện tại). Hiện presence/party nằm trong bộ nhớ nên Railway phải chạy **một replica**. `docker compose --profile realtime` đã có sẵn Redis.
+5. ✅ Tổ đội tối đa 4 người (mời/nhận/từ chối/rời, hiển thị class và khu vực). ⏭ Chat khu vực/thế giới/tông môn và giao dịch trực tiếp.
 
 ## Giai đoạn 4 — Chương II · Chính Tà Phong Vân
 

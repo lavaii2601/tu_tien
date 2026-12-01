@@ -2,7 +2,7 @@ import type { FlagValue } from '../core/types.js';
 import type { DaoTamAxis, FactionId } from '../rules/daoTam.js';
 import { levelOf } from '../rules/realms.js';
 import type { SpiritRootId } from '../rules/spiritRoots.js';
-import type { SaveData, SectStatus } from '../save/schema.js';
+import type { ClassId, SaveData, SectStatus } from '../save/schema.js';
 
 /**
  * Điều kiện data-driven. Dùng chung cho hội thoại, nhiệm vụ, NPC, cổng dịch chuyển, cửa hàng…
@@ -14,6 +14,7 @@ export type QuestState = 'active' | 'completed' | 'notStarted' | 'notCompleted' 
 
 export type Condition =
   | { type: 'flag'; key: string; op?: Cmp; value?: FlagValue }
+  | { type: 'class'; id: ClassId | ClassId[] }
   | { type: 'quest'; id: string; state: QuestState }
   | { type: 'questStep'; id: string; op: Cmp; step: number }
   | { type: 'daoTam'; axis: DaoTamAxis; op: Cmp; value: number }
@@ -63,6 +64,10 @@ export function questState(save: SaveData, id: string): 'active' | 'completed' |
 export function evalCondition(c: Condition, ctx: ConditionContext): boolean {
   const s = ctx.save;
   switch (c.type) {
+    case 'class': {
+      const ids = Array.isArray(c.id) ? c.id : [c.id];
+      return !!s.character.classId && ids.includes(s.character.classId);
+    }
     case 'flag': {
       const v = s.flags[c.key];
       if (c.value === undefined && c.op === undefined) return !!v;
@@ -106,6 +111,7 @@ export function evalAll(conds: readonly Condition[] | undefined, ctx: ConditionC
 
 /** Terse constructors so content files stay readable. */
 export const C = {
+  class: (id: ClassId | ClassId[]): Condition => ({ type: 'class', id }),
   flag: (key: string, value?: FlagValue): Condition => ({ type: 'flag', key, value }),
   flagCmp: (key: string, op: Cmp, value: number): Condition => ({ type: 'flag', key, op, value }),
   noFlag: (key: string): Condition => ({ type: 'not', cond: { type: 'flag', key } }),

@@ -517,3 +517,35 @@ h3.sub { margin: 4px 0 8px; font-size: 13px; letter-spacing: 0.08em; color: var(
   .skillbar { transform: translateX(-50%) scale(0.84); transform-origin: bottom center; bottom: 10px; }
   .menu-hint { display: none; }
 }
+
+/* Realtime party, clickable quest guidance, and first-use tutorials. */
+.tracker .q { cursor: pointer; pointer-events: auto; transition: border-color .15s, transform .15s; }
+.tracker .q:hover { transform: translateX(-3px); border-color: rgba(241, 212, 136, .5); }
+.tracker .q.guided { border-color: rgba(126, 202, 255, .75); box-shadow: 0 0 18px rgba(91, 176, 239, .2); }
+.tracker .q.guided h4::before { content: '◆ '; color: #9fd8ff; }
+
+.party-panel {
+  position: absolute; left: 22px; top: 148px; width: 250px; padding: 10px;
+  color: var(--text); background: linear-gradient(135deg, rgba(6, 16, 31, .93), rgba(15, 34, 56, .78));
+  border: 1px solid rgba(241, 212, 136, .4); border-radius: 10px; box-shadow: 0 8px 26px rgba(0, 6, 18, .4);
+}
+.party-head { display: flex; justify-content: space-between; color: var(--gold-2); margin-bottom: 7px; }
+.party-member { display: flex; gap: 7px; align-items: center; padding: 5px 3px; border-top: 1px solid rgba(255,255,255,.07); }
+.party-member b { display: block; font-size: 12px; }
+.party-member small { display: block; color: var(--muted); font-size: 10px; }
+.party-role { color: #8ed8ef; }
+.party-member.leader .party-role { color: var(--gold-2); }
+.party-panel .btn { width: 100%; margin-top: 7px; }
+
+.tutorial-card { width: min(580px, 92vw); border-color: rgba(241, 212, 136, .75); }
+.tutorial-body { color: #eee5d2; line-height: 1.65; }
+.tutorial-class-note { padding: 8px 10px; color: #bceaff; background: rgba(70, 145, 196, .12); border-left: 2px solid #79bde8; }
+.tutorial-tips { padding-left: 20px; color: var(--muted); line-height: 1.55; }
+.tutorial-tips li { margin: 7px 0; }
+.tutorial-actions { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin-top: 14px; }
+.tutorial-actions .muted { flex: 1; font-size: 11px; }
+.party-invite-card { width: min(430px, 90vw); }
+
+@media (max-width: 960px), (max-height: 700px) {
+  .party-panel { left: 12px; top: 124px; transform: scale(.86); transform-origin: top left; }
+}

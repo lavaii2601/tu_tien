@@ -1,5 +1,6 @@
 import { ELEMENT_INFO, SPIRIT_ROOTS, SPIRIT_ROOT_IDS, STAT_INFO, formatStatBonus, getItem, RARITY_INFO, type StatKey } from '@tmvd/shared';
-import type { CinematicLine } from '../core/events';
+import type { PartyInvite } from '@tmvd/shared';
+import type { CinematicLine, TutorialPayload } from '../core/events';
 import { clear, h } from './dom';
 import type { UIManager } from './UIManager';
 
@@ -29,6 +30,39 @@ export function deathModal(ui: UIManager, onRespawn: () => void): HTMLElement {
       h('h1', null, 'Thân Tử Đạo Tiêu'),
       h('p', { class: 'muted' }, 'Kinh mạch đứt đoạn, nguyên thần suýt tan… Thiên Thư lật một trang, như chưa muốn khép lại.'),
       h('button', { class: 'btn primary', onclick: () => { el.remove(); onRespawn(); ui.onPanelChange(); } }, 'Hồi sinh tại điểm an toàn')));
+  ui.root.appendChild(el);
+  return el;
+}
+
+export function tutorialModal(ui: UIManager, data: TutorialPayload, onClose: () => void): HTMLElement {
+  const close = () => { el.remove(); onClose(); };
+  const el = h('div', { class: 'overlay tutorial-overlay' },
+    h('div', { class: 'panel center tutorial-card' },
+      h('div', { class: 'panel-head' }, h('span', { class: 'seal' }, '?'), h('h2', null, data.title)),
+      h('div', { class: 'panel-body' },
+        h('p', { class: 'tutorial-body' }, data.body),
+        data.classNote ? h('div', { class: 'tutorial-class-note' }, data.classNote) : null,
+        h('ul', { class: 'tutorial-tips' }, data.tips.map((tip) => h('li', null, tip))),
+        h('div', { class: 'tutorial-actions' },
+          h('span', { class: 'muted' }, 'Có thể xem lại gợi ý class trong Menu.'),
+          h('button', { class: 'btn primary', onclick: close }, 'Đã hiểu')))));
+  ui.root.appendChild(el);
+  return el;
+}
+
+export function partyInviteModal(ui: UIManager, invite: PartyInvite, onAccept: () => void, onDecline: () => void): HTMLElement {
+  const finish = (accept: boolean) => {
+    el.remove();
+    if (accept) onAccept(); else onDecline();
+  };
+  const el = h('div', { class: 'overlay party-invite-overlay' },
+    h('div', { class: 'panel center party-invite-card' },
+      h('div', { class: 'panel-head' }, h('span', { class: 'seal' }, '組'), h('h2', null, 'Lời mời tổ đội')),
+      h('div', { class: 'panel-body' },
+        h('p', null, h('b', { class: 'gold' }, invite.fromName), ' muốn cùng bạn lập tổ đội.'),
+        h('div', { class: 'tutorial-actions' },
+          h('button', { class: 'btn', onclick: () => finish(false) }, 'Từ chối'),
+          h('button', { class: 'btn jade', onclick: () => finish(true) }, 'Đồng ý')))));
   ui.root.appendChild(el);
   return el;
 }

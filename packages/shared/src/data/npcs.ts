@@ -23,14 +23,23 @@ const LIST: NpcDef[] = [
     id: 'duocBa', name: 'Tần Dược Bà', title: 'Lang y', faction: 'thanhHa',
     look: { gender: 'nu', hair: '#cfcac0', hairStyle: 'granny', robe: '#5d6b4a', robe2: '#3a4430', build: 'old' },
     spawns: [{ zone: 'thanhHa', x: 30.6, y: 27.2 }],
-    talk: [{ dialogue: 'duocBa_shop', when: afterPrologue }, { dialogue: 'duocBa_idle' }],
+    talk: [
+      { dialogue: 'classGuide_yTu', when: [C.flag('pro.done'), C.class('yTu'), C.noFlag('classAdvice.yTu')] },
+      { dialogue: 'duocBa_shop', when: afterPrologue },
+      { dialogue: 'duocBa_idle' },
+    ],
     barks: ['Linh thảo phải hái lúc sương chưa tan.'],
   },
   {
     id: 'thoRen', name: 'Vương Đại Chùy', title: 'Thợ rèn', faction: 'thanhHa',
     look: villager('#5a4636', '#2e241c', { build: 'big', hairStyle: 'bald', beard: true }),
     spawns: [{ zone: 'thanhHa', x: 30.4, y: 37.4 }],
-    talk: [{ dialogue: 'thoRen_main' }],
+    talk: [
+      { dialogue: 'classGuide_kiemTu', when: [C.class('kiemTu'), C.noFlag('classAdvice.kiemTu')] },
+      { dialogue: 'classGuide_theTu', when: [C.class('theTu'), C.noFlag('classAdvice.theTu')] },
+      { dialogue: 'classGuide_loiTu', when: [C.class('loiTu'), C.noFlag('classAdvice.loiTu')] },
+      { dialogue: 'thoRen_main' },
+    ],
     barks: ['Keng! Keng!', 'Sắt tốt phải tôi ba lần nước.'],
   },
   {
@@ -93,7 +102,12 @@ const LIST: NpcDef[] = [
     id: 'coLao', name: 'Cố lão', title: 'Thủ các Tàng Kinh Các', faction: 'thanhVan',
     look: { gender: 'nam', hair: '#cfcac0', hairStyle: 'long', robe: '#4a4a52', robe2: '#2a2a30', build: 'old', beard: true, held: 'book' },
     spawns: [{ zone: 'thanhVan', x: 18.6, y: 34.6 }],
-    talk: [{ dialogue: 'coLao_main' }],
+    talk: [
+      { dialogue: 'coLao_main', when: [C.active('mq07')] },
+      { dialogue: 'classGuide_phapTu', when: [C.class('phapTu'), C.noFlag('classAdvice.phapTu')] },
+      { dialogue: 'classGuide_tranTu', when: [C.class('tranTu'), C.noFlag('classAdvice.tranTu')] },
+      { dialogue: 'coLao_main' },
+    ],
     barks: ['Sách không biết nói dối… người viết sách thì có.'],
   },
   {
@@ -140,7 +154,10 @@ const LIST: NpcDef[] = [
     id: 'deTuGac', name: 'Đệ tử gác cổng', title: 'Thanh Vân Tông', faction: 'thanhVan',
     look: disciple(),
     spawns: [{ zone: 'thanhVan', x: 30.4, y: 51.2 }],
-    talk: [{ dialogue: 'deTuGac_main' }],
+    talk: [
+      { dialogue: 'classGuide_maTu', when: [C.class('maTu'), C.noFlag('classAdvice.maTu')] },
+      { dialogue: 'deTuGac_main' },
+    ],
   },
 
   /* ───────── Hắc Phong Sơn ───────── */
@@ -148,7 +165,10 @@ const LIST: NpcDef[] = [
     id: 'thoSan', name: 'Lão Mộc', title: 'Thợ săn', faction: 'thanhHa',
     look: villager('#5a5a3a', '#3a3a24', { hair: '#6a6458', hairStyle: 'short', beard: true, held: 'cung', hat: 'straw' }),
     spawns: [{ zone: 'hacPhong', x: 14.4, y: 29.2 }],
-    talk: [{ dialogue: 'thoSan_main' }],
+    talk: [
+      { dialogue: 'classGuide_nguThu', when: [C.class('nguThu'), C.noFlag('classAdvice.nguThu')] },
+      { dialogue: 'thoSan_main' },
+    ],
   },
   {
     id: 'bachHo', name: 'Bạch Hồ', title: 'Yêu tộc', faction: 'yeuToc',

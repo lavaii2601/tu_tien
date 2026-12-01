@@ -18,6 +18,7 @@ export * from './logic/actions.js';
 export * from './save/schema.js';
 
 export type * from './api/admin.js';
+export type * from './api/realtime.js';
 
 export * from './data/types.js';
 export * from './data/statuses.js';

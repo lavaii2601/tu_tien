@@ -398,6 +398,10 @@ export class QuestPanel extends Panel {
           const objs = a && i === a.step ? st.obj.map((o, oi) => s.quests.objectiveView(q.id, o, oi)).filter((v) => v.max > 1) : [];
           return h('li', { class: cls }, st.text, objs.map((v) => h('span', { class: 'muted' }, ` (${v.cur}/${v.max})`)));
         })),
+        ...(a ? [h('button', {
+          class: `btn jade ${s.quests.guidedId === q.id ? 'primary' : ''}`,
+          onclick: () => { s.quests.guide(q.id); this.render(); },
+        }, s.quests.guidedId === q.id ? 'Đang dẫn đường' : 'Dẫn đường tới nhiệm vụ')] : []),
         h('div', { class: 'divider' }),
         h('div', { class: 'muted', style: { fontSize: '12px' } }, 'Phần thưởng: ', describeRewards(q.rewards).join(' · ') || '—'));
     } else detail.append(h('p', { class: 'muted' }, 'Chưa có nhiệm vụ nào.'));
@@ -528,7 +532,9 @@ export class MenuPanel extends Panel {
         h('button', { class: 'btn', style: { marginTop: '8px' }, onclick: () => { this.view = 'main'; this.msg = ''; this.render(); } }, '← Trở lại'));
       return;
     }
+    const classGuideButton = h('button', { class: 'btn', onclick: () => { this.ui.closeAll(); s.tutorials.showClassGuide(true); } }, 'Gợi ý theo class');
     body.append(h('div', { class: 'title-menu', style: { width: '100%' } },
+      classGuideButton,
       h('button', { class: 'btn', onclick: () => this.ui.closeAll() }, 'Tiếp tục'),
       h('button', { class: 'btn jade', onclick: () => void this.save() }, 'Lưu game'),
       h('button', { class: 'btn', onclick: () => { this.view = 'account'; this.render(); } }, api.loggedIn ? `Tài khoản: ${api.user?.username}` : 'Tài khoản (cần đăng nhập lại)'),

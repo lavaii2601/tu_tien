@@ -29,6 +29,7 @@ export interface TrackerEntry {
  * current step lives in save.quests.active[id].progress keyed by objective index.
  */
 export class QuestSystem {
+  guidedId: string | null = null;
   constructor(private readonly s: GameSession) {
     const bus = s.bus;
     bus.on('monster:killed', (e) => this.onKill(e.defId));
@@ -69,6 +70,7 @@ export class QuestSystem {
     this.s.toast(`Hoàn thành: ${q.name}`, 'quest');
     this.s.actions.run(q.rewards);
     this.s.bus.emit('quest:completed', { id });
+    if (this.guidedId === id) this.guidedId = null;
     this.s.requestAutosave();
     if (q.next) this.start(q.next);
   }
@@ -251,6 +253,27 @@ export class QuestSystem {
     if (offers.some((q) => q.kind === 'main')) return 'main';
     if (offers.length) return 'side';
     return null;
+  }
+
+  /** Selects the active quest whose world hint should be used by HUD and path guidance. */
+  guide(id: string): void {
+    const entry = this.tracker().find((q) => q.id === id);
+    if (!entry) return;
+    if (!entry.hint) {
+      this.s.toast('Bước nhiệm vụ này chưa có vị trí dẫn đường.', 'info');
+      return;
+    }
+    this.guidedId = id;
+    this.s.bus.emit('quest:guided', { id, ...entry.hint });
+    const here = this.save.character.position.zone;
+    this.s.toast(entry.hint.zone === here
+      ? `Đang dẫn đường: ${entry.name}`
+      : `Đích đến: ${getZone(entry.hint.zone).name}`, 'quest');
+  }
+
+  guided(): TrackerEntry | null {
+    if (!this.guidedId) return null;
+    return this.tracker().find((q) => q.id === this.guidedId && q.hint) ?? null;
   }
 
   tracker(): TrackerEntry[] {

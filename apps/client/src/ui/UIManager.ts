@@ -1,11 +1,12 @@
 import { ZONE_DEFS } from '@tmvd/shared';
 import type { SaveService } from '../modules/save/SaveService';
+import type { TutorialPayload } from '../core/events';
 import type { GameSession } from '../session/GameSession';
 import type { WorldApi } from '../world/WorldApi';
 import { DialogueBox } from './DialogueBox';
 import { h } from './dom';
 import { Hud } from './Hud';
-import { Cinematic, deathModal, itemTooltip, spiritRootModal } from './Modals';
+import { Cinematic, deathModal, itemTooltip, partyInviteModal, spiritRootModal, tutorialModal } from './Modals';
 import { CharacterPanel, CodexPanel, InventoryPanel, MenuPanel, QuestPanel, ShopPanel, SkillPanel } from './panels';
 import { TitleScreen, type TitleCallbacks } from './TitleScreen';
 
@@ -30,6 +31,8 @@ export class UIManager {
   cinematic: Cinematic | null = null;
   private title: TitleScreen | null = null;
   private readonly modals = new Set<HTMLElement>();
+  private readonly tutorialQueue: TutorialPayload[] = [];
+  private tutorialOpen: HTMLElement | null = null;
   private readonly tooltip: HTMLElement;
   private offs: (() => void)[] = [];
   private raf = 0;
@@ -77,6 +80,21 @@ export class UIManager {
     on('ui:zoneTitle', (e) => this.hud?.showZoneTitle(e.name, e.subtitle));
     on('ui:hint', (e) => this.hud?.setHint(e.text));
     on('ui:tribulation', (e) => this.hud?.setTribulation(e.open, e.text));
+    on('ui:tutorial', (e) => this.enqueueTutorial(e));
+    on('party:invite', (invite) => {
+      const m = partyInviteModal(this, invite, () => {
+        this.modals.delete(m);
+        s.realtime.accept(invite);
+        this.onPanelChange();
+      }, () => {
+        this.modals.delete(m);
+        s.realtime.decline(invite);
+        this.onPanelChange();
+      });
+      this.modals.add(m);
+      this.onPanelChange();
+    });
+    on('party:updated', () => this.hud?.buildParty());
     on('boss:start', (e) => this.hud?.bossStart(e.name, e.title));
     on('boss:update', (e) => this.hud?.bossUpdate(e.ratio, e.phase));
     on('boss:end', () => this.hud?.bossEnd());
@@ -169,6 +187,8 @@ export class UIManager {
     if (this.panels) for (const p of Object.values(this.panels)) p.destroy();
     for (const m of this.modals) m.remove();
     this.modals.clear();
+    this.tutorialQueue.length = 0;
+    this.tutorialOpen = null;
     this.cinematic?.el.remove();
     this.cinematic = null;
     this.world = null;
@@ -223,6 +243,28 @@ export class UIManager {
 
   hideTooltip(): void {
     this.tooltip.style.display = 'none';
+  }
+
+  private enqueueTutorial(data: TutorialPayload): void {
+    this.tutorialQueue.push(data);
+    if (!this.tutorialOpen) this.openNextTutorial();
+  }
+
+  private openNextTutorial(): void {
+    const data = this.tutorialQueue.shift();
+    if (!data) {
+      this.tutorialOpen = null;
+      this.onPanelChange();
+      return;
+    }
+    const modal = tutorialModal(this, data, () => {
+      this.modals.delete(modal);
+      this.tutorialOpen = null;
+      this.openNextTutorial();
+    });
+    this.tutorialOpen = modal;
+    this.modals.add(modal);
+    this.onPanelChange();
   }
 
   private onKey(e: KeyboardEvent): void {

@@ -18,7 +18,7 @@ Monolith chia module, ba package trong một npm workspace. Mục tiêu: mỗi h
 │   ├─ ActionRunner, EventBus                        │   │ CharactersModule  lưu đám mây, kiểm tra │
 │ WorldScene (Phaser: bản đồ, thực thể, chiến đấu)   │   │                   bằng SaveSchema       │
 │ UI (DOM phủ trên canvas) ── chỉ thấy WorldApi      │   │ HealthController                        │
-│ art/* (vẽ thủ tục bằng Canvas 2D → texture)        │◀─▶│ REST /api  (WebSocket: lộ trình)       │
+│ art/* (vẽ thủ tục bằng Canvas 2D → texture)        │◀─▶│ REST /api + WebSocket /realtime        │
 └────────────────────────────────────────────────────┘   └─────────────────────────────────────────┘
 ```
 

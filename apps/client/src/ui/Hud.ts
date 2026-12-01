@@ -1,4 +1,4 @@
-import { GROUND, REALMS, STATUSES, TANG_TIEN_CHAMBERS, getItem, getSkill, realmIndex, tangTienChamberAt } from '@tmvd/shared';
+import { CLASSES, GROUND, REALMS, STATUSES, TANG_TIEN_CHAMBERS, ZONE_DEFS, getItem, getSkill, realmIndex, tangTienChamberAt } from '@tmvd/shared';
 import { iconUrl } from '../art/icons';
 import { drawnBust } from '../art/lookPreview';
 import { activeClassAppearance, CLASS_ART, classPortrait, type PortraitMood } from '../art/classArt';
@@ -35,6 +35,7 @@ export class Hud {
   private readonly statusEl: HTMLElement;
   private readonly skillbar: HTMLElement;
   private readonly tracker: HTMLElement;
+  private readonly party: HTMLElement;
   private readonly toasts: HTMLElement;
   private readonly zoneTitle: HTMLElement;
   private readonly hintEl: HTMLElement;
@@ -72,6 +73,7 @@ export class Hud {
     this.statusEl = h('div', { class: 'hud-status' });
     this.skillbar = h('div', { class: 'skillbar interactive' });
     this.tracker = h('div', { class: 'tracker' });
+    this.party = h('div', { class: 'party-panel interactive' });
     this.toasts = h('div', { class: 'toasts' });
     this.zoneTitle = h('div', { class: 'zone-title' });
     this.hintEl = h('div', { class: 'hint', style: { display: 'none' } });
@@ -89,12 +91,13 @@ export class Hud {
           h('div', { class: 'bar tv' }, this.tvFill),
           this.statusEl)),
       h('div', { class: 'minimap' }, this.mini), h('div', { class: 'minimap-n' }, 'BẮC'),
-      this.zoneLabel, this.clock, this.tracker, this.toasts, this.zoneTitle, this.hintEl, this.channelEl, this.bossEl, this.tribEl,
+      this.zoneLabel, this.clock, this.tracker, this.party, this.toasts, this.zoneTitle, this.hintEl, this.channelEl, this.bossEl, this.tribEl,
       this.skillbar,
       h('div', { class: 'menu-hint' }, h('b', null, 'C'), ' Nhân vật · ', h('b', null, 'I'), ' Hành trang · ', h('b', null, 'K'), ' Công pháp · ', h('b', null, 'J'), ' Nhiệm vụ · ', h('b', null, 'B'), ' Thiên Thư · ', h('b', null, 'T'), ' Tọa thiền · ', h('b', null, 'Esc'), ' Menu'));
     ui.root.appendChild(this.el);
     this.buildSkillbar();
     this.buildTracker();
+    this.buildParty();
   }
 
   /* ───────── skill bar ───────── */
@@ -154,11 +157,31 @@ export class Hud {
     const s = this.ui.session!;
     clear(this.tracker);
     for (const q of s.quests.tracker().slice(0, 5)) {
-      this.tracker.append(h('div', { class: `q ${q.kind === 'main' ? 'main' : ''}` },
+      this.tracker.append(h('div', {
+        class: `q ${q.kind === 'main' ? 'main' : ''} ${s.quests.guidedId === q.id ? 'guided' : ''}`,
+        title: 'Nhấp để dẫn đường',
+        onclick: () => { s.quests.guide(q.id); this.buildTracker(); },
+      },
         h('h4', null, q.name),
         h('p', null, q.step),
         q.objectives.map((o) => h('div', { class: `o ${o.done ? 'done' : ''}` }, `${o.text} ${o.cur}/${o.max}`))));
     }
+  }
+
+  buildParty(): void {
+    const s = this.ui.session!;
+    const party = s.realtime.party;
+    clear(this.party);
+    this.party.style.display = party ? 'block' : 'none';
+    if (!party) return;
+    this.party.append(h('div', { class: 'party-head' }, h('b', null, 'Tổ đội'), h('span', null, `${party.members.length}/4`)));
+    for (const member of party.members) {
+      const cls = member.classId ? CLASSES[member.classId] : null;
+      this.party.append(h('div', { class: `party-member ${member.peerId === party.leaderId ? 'leader' : ''}` },
+        h('span', { class: 'party-role' }, member.peerId === party.leaderId ? '◆' : '◇'),
+        h('div', null, h('b', null, member.name), h('small', null, `${cls?.name ?? 'Tu sĩ'} · Cấp ${member.level} · ${ZONE_DEFS[member.zone]?.name ?? member.zone}`))));
+    }
+    this.party.append(h('button', { class: 'btn small', onclick: () => s.realtime.leave() }, 'Rời tổ đội'));
   }
 
   /* ───────── notifications ───────── */
@@ -349,8 +372,15 @@ export class Hud {
       g.arc(q.x, q.y, n.marker ? 2.2 : 1.4, 0, Math.PI * 2);
       g.fill();
     }
+    for (const player of m.players) {
+      const q = toMini(player.x, player.y);
+      g.fillStyle = player.party ? '#ffd86a' : '#72d9ff';
+      g.beginPath();
+      g.arc(q.x, q.y, player.party ? 2.8 : 2.2, 0, Math.PI * 2);
+      g.fill();
+    }
     // quest hint
-    const hint = this.ui.session!.quests.tracker().find((t) => t.hint && t.hint.zone === m.zoneId)?.hint;
+    const hint = m.guide;
     if (hint) {
       const q = toMini(hint.x, hint.y);
       g.strokeStyle = '#ffd86a';
@@ -416,8 +446,8 @@ export class Hud {
     };
     for (const p of m.portals) dot(p.x + p.w / 2, p.y + p.h / 2, 5, '#9fd7ff');
     for (const mo of m.monsters) if (mo.boss) dot(mo.x, mo.y, 5.5, '#ff716c');
-    const hint = s.quests.tracker().find(t => t.hint?.zone === m.zoneId)?.hint;
-    if (hint) dot(hint.x, hint.y, 5, '#ffd86a');
+    const hint = m.guide;
+    if (hint) dot(hint.x, hint.y, 5, hint.final ? '#ffd86a' : '#72d9ff');
     dot(m.px, m.py, 7, '#121a2f');
     dot(m.px, m.py, 4.6, '#ffffff');
   }

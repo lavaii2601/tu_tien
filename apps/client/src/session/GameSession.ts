@@ -26,9 +26,11 @@ import { DialogueSystem } from '../modules/dialogue/DialogueSystem';
 import { EquipmentSystem } from '../modules/equipment/EquipmentSystem';
 import { InventorySystem } from '../modules/inventory/InventorySystem';
 import { QuestSystem } from '../modules/quest/QuestSystem';
+import { RealtimeClient } from '../modules/realtime/RealtimeClient';
 import type { SaveService } from '../modules/save/SaveService';
 import { ShopSystem } from '../modules/shop/ShopSystem';
 import { SkillSystem } from '../modules/skill/SkillSystem';
+import { TutorialSystem } from '../modules/tutorial/TutorialSystem';
 import { ActionRunner } from './ActionRunner';
 
 /**
@@ -48,6 +50,8 @@ export class GameSession {
   readonly cultivation: CultivationSystem;
   readonly skills: SkillSystem;
   readonly shops: ShopSystem;
+  readonly realtime: RealtimeClient;
+  readonly tutorials: TutorialSystem;
 
   /** Runtime context maintained by the world. */
   isNight = false;
@@ -66,6 +70,8 @@ export class GameSession {
     this.quests = new QuestSystem(this);
     this.dialogue = new DialogueSystem(this);
     this.shops = new ShopSystem(this);
+    this.realtime = new RealtimeClient(this);
+    this.tutorials = new TutorialSystem(this);
     this.registerCoreActions();
     const link = saves.cloudLink(slot);
     if (link) this.cloud = { id: link, version: -1 };

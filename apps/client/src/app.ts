@@ -41,8 +41,7 @@ class App {
     const save = useBackup ? backup : parsed.save;
     this.saves.saveLocal(slot, save);
     this.saves.setCloudLink(slot, id);
-    const session = this.start(save, slot);
-    session.cloud = { id, version: r.version };
+    const session = this.start(save, slot, { id, version: r.version });
     if (useBackup) void session.saveNow(true);
   }
 
@@ -52,12 +51,12 @@ class App {
     const slot = this.saves.cacheSlot(r.id);
     this.saves.saveLocal(slot, save);
     this.saves.setCloudLink(slot, r.id);
-    const session = this.start(save, slot);
-    session.cloud = { id: r.id, version: r.version };
+    this.start(save, slot, { id: r.id, version: r.version });
   }
 
-  private start(save: SaveData, slot: string): GameSession {
+  private start(save: SaveData, slot: string, cloud: { id: string; version: number }): GameSession {
     const session = new GameSession(save, this.saves, slot);
+    session.cloud = cloud;
     this.ui.hideTitle();
     const init: WorldInit = {
       session,

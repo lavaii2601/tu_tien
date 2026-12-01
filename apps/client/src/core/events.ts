@@ -1,4 +1,14 @@
-import type { DaoTamAxis, FactionId, NotifyKind } from '@tmvd/shared';
+import type {
+  DaoTamAxis, FactionId, NotifyKind, PartyInvite, PartyView, PresenceState,
+} from '@tmvd/shared';
+
+export interface TutorialPayload {
+  id: string;
+  title: string;
+  body: string;
+  tips: string[];
+  classNote?: string;
+}
 
 /** Every cross-module event in the client. Payload types are the module contracts. */
 export interface GameEvents {
@@ -19,11 +29,18 @@ export interface GameEvents {
   'quest:started': { id: string };
   'quest:updated': { id: string };
   'quest:completed': { id: string };
+  'quest:guided': { id: string; zone: string; x: number; y: number };
   'monster:killed': { defId: string; zone: string; boss: boolean };
   'interacted': { id: string };
   'npc:talked': { npcId: string };
   'dialogue:ended': { dialogueId: string; npcId?: string };
   'zone:entered': { zone: string };
+  'presence:connected': { online: boolean };
+  'presence:snapshot': { players: PresenceState[] };
+  'presence:upsert': { player: PresenceState };
+  'presence:left': { peerId: string };
+  'party:invite': PartyInvite;
+  'party:updated': { party: PartyView | null };
   'toast': { text: string; kind: NotifyKind };
   'meditate:changed': { active: boolean };
   'boss:start': { id: string; name: string; title: string };
@@ -39,6 +56,7 @@ export interface GameEvents {
   'ui:zoneTitle': { name: string; subtitle: string };
   'ui:hint': { text: string | null };
   'ui:tribulation': { open: boolean; text?: string };
+  'ui:tutorial': TutorialPayload;
   'save:done': { ok: boolean; where: 'local' | 'cloud'; message?: string };
 }
 

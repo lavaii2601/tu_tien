@@ -17,13 +17,14 @@ import { InteractableObj } from './entities/Interactable';
 import { Monster, type MonsterOpts } from './entities/Monster';
 import { Npc } from './entities/Npc';
 import { Player } from './entities/Player';
+import { RemotePlayer } from './entities/RemotePlayer';
 import { Ambient, isNightHour } from './fx/Ambient';
 import { DamageText } from './fx/DamageText';
 import { Fx } from './fx/Fx';
 import { PlayerController } from './input/PlayerController';
 import { Collision } from './map/Collision';
 import { Pathfinder } from './map/Pathfinder';
-import { ZoneRenderer } from './map/ZoneRenderer';
+import { GROUND_FX_DEPTH, ZoneRenderer } from './map/ZoneRenderer';
 import { Spawner } from './monster/Spawner';
 import { StoryEvents } from './story/StoryEvents';
 import { tribulationRoutine } from './story/Tribulation';
@@ -71,6 +72,9 @@ export class WorldScene extends Phaser.Scene implements WorldApi {
   private hazards: Hazard[] = [];
   private summons: SwordSummon[] = [];
   private propActors: PropActor[] = [];
+  private readonly remotePlayers = new Map<string, RemotePlayer>();
+  private questGuide!: Phaser.GameObjects.Graphics;
+  private guideTimer = 0;
   hitstop = 0;
   lastDt = 1 / 60;
   uiBlocking = false;
@@ -107,6 +111,7 @@ export class WorldScene extends Phaser.Scene implements WorldApi {
     this.skills = new SkillExecutor(this);
     this.story = new StoryEvents(this);
     this.controller = new PlayerController(this);
+    this.questGuide = this.add.graphics().setDepth(GROUND_FX_DEPTH + 20);
     this.registerWorldActions();
     this.subscribe();
     const pos = this.session.state.character.position;
@@ -117,6 +122,9 @@ export class WorldScene extends Phaser.Scene implements WorldApi {
       this.cameras.main.postFX.addVignette(0.5, 0.5, 0.92, 0.32);
     }
     this.onReady(this);
+    const posNow = this.session.state.character.position;
+    this.session.realtime.connect(posNow.zone, posNow.x, posNow.y, this.player.dirX, this.player.dirY);
+    this.session.tutorials.start();
     if (!this.session.state.quests.completed.length && !this.session.state.quests.active.mq01) {
       this.session.quests.start('mq01');
       this.session.bus.emit('ui:zoneTitle', { name: 'Thiên Mệnh Vô Danh', subtitle: 'Chương I · Thanh Hà Khởi Duyên' });
@@ -141,6 +149,16 @@ export class WorldScene extends Phaser.Scene implements WorldApi {
     bus.on('equipment:changed', () => this.player?.refreshLook());
     bus.on('skills:changed', () => this.player?.refreshLook());
     bus.on('appearance:changed', () => this.player?.refreshLook());
+    bus.on('appearance:changed', () => this.session.realtime.refreshProfile());
+    bus.on('equipment:changed', () => this.session.realtime.refreshProfile());
+    bus.on('presence:snapshot', (e) => {
+      this.clearRemotePlayers();
+      for (const state of e.players) this.upsertRemotePlayer(state);
+    });
+    bus.on('presence:upsert', (e) => this.upsertRemotePlayer(e.player));
+    bus.on('presence:left', (e) => this.removeRemotePlayer(e.peerId));
+    bus.on('party:updated', () => this.refreshRemoteParty());
+    bus.on('quest:guided', () => { this.guideTimer = 0; });
     bus.on('realm:changed', (e) => {
       if (!this.player) return;
       this.player.level = e.level;
@@ -201,6 +219,8 @@ export class WorldScene extends Phaser.Scene implements WorldApi {
     for (const h of this.hazards) h.destroy();
     for (const s of this.summons) s.destroy();
     for (const pa of this.propActors) this.removeProp(pa);
+    this.clearRemotePlayers();
+    this.questGuide.clear();
     this.monsters = [];
     this.npcs = [];
     this.interactables = [];
@@ -583,6 +603,11 @@ export class WorldScene extends Phaser.Scene implements WorldApi {
       monsters: this.monsters.filter((m) => m.alive).map((m) => ({ x: m.x, y: m.y, boss: !!m.def.boss })),
       npcs: this.npcs.map((n) => ({ x: n.x, y: n.y, marker: this.session.quests.marker(n.def.id) })),
       portals: z.portals.map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, label: p.label })),
+      players: [...this.remotePlayers.values()].map((p) => ({
+        x: p.x, y: p.y,
+        party: !!this.session.realtime.party?.members.some((m) => m.peerId === p.peerId),
+      })),
+      guide: this.resolveGuideTarget(),
     };
   }
 
@@ -628,6 +653,15 @@ export class WorldScene extends Phaser.Scene implements WorldApi {
       }
     }
     this.ambient.update(s.state.world.time, this.player);
+    for (const remote of this.remotePlayers.values()) remote.update(dt);
+    const realtimeMotion = paused ? 'idle'
+      : this.player.state === 'move' ? 'move'
+        : this.player.state === 'attack' ? 'attack'
+          : this.player.state === 'cast' || this.player.state === 'channel' ? 'cast'
+            : this.player.state === 'dodge' ? 'dodge'
+              : this.player.state === 'meditate' ? 'meditate' : 'idle';
+    s.realtime.update(this.zone.id, this.player.x, this.player.y, this.player.dirX, this.player.dirY, realtimeMotion, dt);
+    this.updateQuestGuide(dt);
     if (paused) {
       this.player.anim('idle');
       this.scripts.update(dt);
@@ -721,6 +755,8 @@ export class WorldScene extends Phaser.Scene implements WorldApi {
     this.fx.destroy();
     this.dmgText.destroy();
     this.telegraphs.destroy();
+    this.session.realtime.disconnect();
+    this.clearRemotePlayers();
     this.zoneView.destroy();
     // Phaser destroys the display objects on shutdown. Drop the matching game
     // objects so a subsequent save starts with its own character and world.
@@ -739,5 +775,78 @@ export class WorldScene extends Phaser.Scene implements WorldApi {
     this.portalCooldown = 0;
     this.tribReturn = null;
     this.deathShown = false;
+  }
+
+  private upsertRemotePlayer(state: import('@tmvd/shared').PresenceState): void {
+    if (!this.zone || state.zone !== this.zone.id) {
+      this.removeRemotePlayer(state.peerId);
+      return;
+    }
+    const existing = this.remotePlayers.get(state.peerId);
+    if (existing) existing.apply(state);
+    else {
+      const remote = new RemotePlayer(this, state, (peerId) => this.session.realtime.invite(peerId));
+      this.remotePlayers.set(state.peerId, remote);
+    }
+    this.refreshRemoteParty();
+  }
+
+  private removeRemotePlayer(peerId: string): void {
+    this.remotePlayers.get(peerId)?.destroy();
+    this.remotePlayers.delete(peerId);
+  }
+
+  private clearRemotePlayers(): void {
+    for (const remote of this.remotePlayers.values()) remote.destroy();
+    this.remotePlayers.clear();
+  }
+
+  private refreshRemoteParty(): void {
+    const members = new Set(this.session.realtime.party?.members.map((m) => m.peerId) ?? []);
+    for (const [id, remote] of this.remotePlayers) remote.setPartyMember(members.has(id));
+  }
+
+  private updateQuestGuide(dt: number): void {
+    this.guideTimer -= dt;
+    if (this.guideTimer > 0) return;
+    this.guideTimer = 0.45;
+    const graphics = this.questGuide;
+    graphics.clear();
+    const targetHint = this.resolveGuideTarget();
+    if (!targetHint) return;
+    const path = this.pathfinder.find(this.player.x, this.player.y, targetHint.x, targetHint.y, 5000);
+    graphics.fillStyle(0x8ed8ff, 0.72);
+    if (path) {
+      for (let i = 1; i < path.length; i += 2) {
+        const point = toScreen(path[i]!.x, path[i]!.y);
+        graphics.fillCircle(point.x, point.y, 2.4);
+      }
+    }
+    const target = toScreen(targetHint.x, targetHint.y);
+    graphics.lineStyle(2, targetHint.final ? 0xffdc76 : 0x8ed8ff, 0.9);
+    graphics.strokeCircle(target.x, target.y, 15 + Math.sin(this.time.now * 0.005) * 3);
+    graphics.lineStyle(1, 0x8ed8ff, 0.65);
+    graphics.strokeCircle(target.x, target.y, 22);
+  }
+
+  /** Finds the next portal on the shortest zone route, or the final objective in this zone. */
+  private resolveGuideTarget(): { x: number; y: number; final: boolean } | null {
+    const hint = this.session.quests.guided()?.hint;
+    if (!hint) return null;
+    if (hint.zone === this.zone.id) return { x: hint.x, y: hint.y, final: true };
+    const queue: { zone: string; first: ZoneData['portals'][number] | null }[] = [{ zone: this.zone.id, first: null }];
+    const seen = new Set([this.zone.id]);
+    while (queue.length) {
+      const cur = queue.shift()!;
+      for (const portal of getZone(cur.zone).portals) {
+        if (!this.session.check(portal.when)) continue;
+        if (seen.has(portal.to)) continue;
+        const first = cur.first ?? portal;
+        if (portal.to === hint.zone) return { x: first.x + first.w / 2, y: first.y + first.h / 2, final: false };
+        seen.add(portal.to);
+        queue.push({ zone: portal.to, first });
+      }
+    }
+    return null;
   }
 }
