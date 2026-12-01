@@ -155,14 +155,17 @@ export class Player extends Actor {
   }
 
   private drawMotionIdle(): void {
-    if (this.motionDirection() === 'front') {
-      const { frames } = this.motion!.atlas.meta.clips['idle-front'];
-      const cycle = 2 * (frames - 1);
-      const step = Math.floor(this.world.time.now * 0.007) % cycle;
-      this.paintMotionFrame('idle-front', Math.min(step, cycle - step));
-    } else {
-      this.drawMotionStep(0);
-    }
+    const { frames } = this.motion!.atlas.meta.clips['idle-front'];
+    const cycle = 2 * (frames - 1);
+    const step = Math.floor(this.world.time.now * 0.007) % cycle;
+    this.paintMotionFrame('idle-front', Math.min(step, cycle - step));
+  }
+
+  /** Return to a true standing pose instead of leaving the last movement/action frame visible. */
+  private enterIdle(): void {
+    this.state = 'idle';
+    this.walkPhase = 0;
+    this.anim('idle');
   }
 
   private drawMotionStep(progress: number, quick = false): void {
@@ -240,8 +243,7 @@ export class Player extends Actor {
     }
     if (this.locked || !input) {
       if (this.state !== 'meditate' && this.state !== 'channel') {
-        this.state = 'idle';
-        this.anim('idle');
+        this.enterIdle();
       }
       this.sync();
       return;
@@ -304,17 +306,14 @@ export class Player extends Actor {
       const y = this.y;
       this.moveBy(input.moveX * speed * dt, input.moveY * speed * dt);
       this.face(input.moveX, input.moveY);
-      this.state = 'move';
-      if (this.motion) {
-        const distance = Math.hypot(this.x - x, this.y - y);
-        this.walkPhase = (this.walkPhase + distance / WALK_STRIDE) % 1;
-        this.anim(distance > 0.0001 ? 'walk' : 'idle');
-      } else {
+      const distance = Math.hypot(this.x - x, this.y - y);
+      if (distance > 0.0001) {
+        this.state = 'move';
+        if (this.motion) this.walkPhase = (this.walkPhase + distance / WALK_STRIDE) % 1;
         this.anim('walk');
-      }
+      } else this.enterIdle();
     } else {
-      this.state = 'idle';
-      this.anim('idle');
+      this.enterIdle();
     }
   }
 
@@ -353,8 +352,8 @@ export class Player extends Actor {
       const def = BASIC_ATTACKS[this.session.equipment.weaponKind()];
       this.combo = (this.combo + 1) % def.combo.length;
       this.comboTimer = def.reset;
-      this.state = 'idle';
       if (input.attack) this.startAttack(input);
+      else this.enterIdle();
     }
   }
 
@@ -458,7 +457,7 @@ export class Player extends Actor {
     }
     if (this.castReleased) {
       this.castSkill = null;
-      this.state = 'idle';
+      this.enterIdle();
       return;
     }
     this.castReleased = true;
@@ -515,7 +514,7 @@ export class Player extends Actor {
     if (Math.floor(this.dodgeT / 0.04) !== Math.floor((this.dodgeT - dt) / 0.04)) this.world.fx.afterimage(this.sprite);
     if (!this.motion && this.info.kind === 'player-art' && this.dodgeT >= DODGE.duration * 0.8) this.frame('hurt');
     if (this.dodgeT >= DODGE.duration) {
-      this.state = 'idle';
+      this.enterIdle();
     }
   }
 
@@ -546,7 +545,7 @@ export class Player extends Actor {
   }
 
   stopMeditate(): void {
-    if (this.state === 'meditate') this.state = 'idle';
+    if (this.state === 'meditate') this.enterIdle();
     this.session.cultivation.setMeditating(false);
     if (this.aura) {
       const a = this.aura;
@@ -583,12 +582,12 @@ export class Player extends Actor {
   private updateChannel(dt: number, input: PlayerInput): void {
     const c = this.channel;
     if (!c) {
-      this.state = 'idle';
+      this.enterIdle();
       return;
     }
     if (input.moveX || input.moveY || input.attack || input.dodge || !c.obj.alive) {
       this.channel = null;
-      this.state = 'idle';
+      this.enterIdle();
       this.world.session.bus.emit('ui:hint', { text: null });
       return;
     }
@@ -596,7 +595,7 @@ export class Player extends Actor {
     this.frame(Math.floor(c.t * 4) % 2 ? 'cast0' : 'cast1');
     if (c.t >= c.total) {
       this.channel = null;
-      this.state = 'idle';
+      this.enterIdle();
       c.obj.complete();
     }
   }
