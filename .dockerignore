@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/.vite
+**/*.log
+.env
+.env.*
+!.env.example
+apps/server/.data
+.git
+.vscode
+.idea
+docs
+*.md

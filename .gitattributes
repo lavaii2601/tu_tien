@@ -1,0 +1,7 @@
+# Keep LF everywhere (Docker/Railway build on Linux); binaries untouched.
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.jpg binary
+*.ico binary
+*.woff2 binary

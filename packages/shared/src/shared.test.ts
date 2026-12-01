@@ -1,0 +1,86 @@
+import { describe, expect, it } from 'vitest';
+import {
+  A, C, computeDamage, createNewSave, evalAll, getZone, levelOf, parseSave, realmFromLevel,
+  realmSuppression, SAVE_VERSION, tuViRequired, validateGameData, ZONE_DEFS,
+} from './index.js';
+
+describe('game data', () => {
+  it('has no broken references', () => {
+    expect(validateGameData()).toEqual([]);
+  });
+
+  it('builds every zone deterministically', () => {
+    for (const id of Object.keys(ZONE_DEFS)) {
+      const z = getZone(id);
+      expect(z.ground.length).toBe(z.width * z.height);
+      expect(Object.keys(z.points).length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('realms', () => {
+  it('maps realm/stage to a linear level and back', () => {
+    expect(levelOf('phamNhan', 0)).toBe(0);
+    expect(levelOf('luyenKhi', 0)).toBe(1);
+    expect(levelOf('luyenKhi', 3)).toBe(4);
+    expect(levelOf('trucCo', 0)).toBe(5);
+    expect(realmFromLevel(6)).toEqual({ realm: 'trucCo', stage: 1 });
+    expect(tuViRequired(1)).toBeGreaterThan(0);
+  });
+
+  it('suppresses damage across major realms', () => {
+    expect(realmSuppression(4, 5)).toBeLessThan(0.7);
+    expect(realmSuppression(5, 4)).toBeGreaterThan(1.1);
+    expect(realmSuppression(2, 3)).toBeCloseTo(0.97, 2);
+  });
+});
+
+describe('combat formula', () => {
+  it('is deterministic for a fixed rng and respects element counters', () => {
+    const base = {
+      atk: 50, scaling: 1, def: 10, attackerLevel: 3, defenderLevel: 3, critRate: 0, critDmg: 1.5,
+      bonusPct: 0, dmgReduce: 0, rng: () => 0.5,
+    };
+    const neutral = computeDamage({ ...base, element: 'none', defenderElement: 'moc' });
+    const counter = computeDamage({ ...base, element: 'kim', defenderElement: 'moc' });
+    expect(counter.amount).toBeGreaterThan(neutral.amount);
+    expect(counter.elementMul).toBeCloseTo(1.3);
+  });
+});
+
+describe('save contract', () => {
+  it('round-trips a new save through the schema', () => {
+    const s = createNewSave('Vô Danh', 'nam');
+    const parsed = parseSave(JSON.parse(JSON.stringify(s)));
+    expect(parsed.ok).toBe(true);
+  });
+
+  it('keeps v1 saves automatic and persists a selected class appearance', () => {
+    const old = { ...createNewSave('Vô Danh', 'nam'), version: 1 };
+    const migrated = parseSave(old);
+    expect(migrated).toEqual({ ok: true, save: { ...old, version: SAVE_VERSION } });
+    if (!migrated.ok) throw Error(migrated.error);
+    migrated.save.character.classAppearance = 'tranTu';
+    const restored = parseSave(JSON.parse(JSON.stringify(migrated.save)));
+    expect(restored).toEqual(migrated);
+  });
+
+  it('rejects garbage', () => {
+    expect(parseSave({ hello: 'world' }).ok).toBe(false);
+    expect(parseSave(null).ok).toBe(false);
+  });
+});
+
+describe('conditions & actions helpers', () => {
+  it('evaluates flags, quests and Đạo Tâm', () => {
+    const s = createNewSave('A', 'nu');
+    s.flags['pro.done'] = true;
+    s.daoTam.chinhDao = 30;
+    s.quests.active.mq05 = { step: 1, progress: {} };
+    const ctx = { save: s };
+    expect(evalAll([C.flag('pro.done'), C.dao('chinhDao', '>=', 25), C.active('mq05')], ctx)).toBe(true);
+    expect(evalAll([C.step('mq05', '>=', 2)], ctx)).toBe(false);
+    expect(evalAll([C.not(C.flag('missing'))], ctx)).toBe(true);
+    expect(A.item('hoiKhiDan', 2)).toEqual({ type: 'giveItem', id: 'hoiKhiDan', qty: 2 });
+  });
+});

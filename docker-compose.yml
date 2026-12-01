@@ -1,0 +1,42 @@
+# Local production-like stack: game + API + PostgreSQL.
+#   docker compose up --build          → http://localhost:3000
+#   docker compose --profile realtime up   (also starts Redis, reserved for the multiplayer phase)
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      DATABASE_URL: postgres://tmvd:tmvd@db:5432/tmvd
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-production-please}
+      CORS_ORIGIN: ${CORS_ORIGIN:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: tmvd
+      POSTGRES_PASSWORD: tmvd
+      POSTGRES_DB: tmvd
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tmvd -d tmvd"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  # Not used by the MVP. Planned for WebSocket presence, pub/sub between instances and rate limits.
+  redis:
+    image: redis:7-alpine
+    profiles: ["realtime"]
+    ports:
+      - "6379:6379"
+
+volumes:
+  pgdata:

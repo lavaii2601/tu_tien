@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.vite/
+*.log
+.env
+.env.local
+# local dev save store (server fallback when DATABASE_URL is not set)
+apps/server/.data/
+.DS_Store
+Thumbs.db

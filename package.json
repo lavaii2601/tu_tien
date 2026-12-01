@@ -1,0 +1,26 @@
+{
+  "name": "thien-menh-vo-danh",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Thiên Mệnh Vô Danh — web RPG 2.5D tu tiên (MVP Chapter I)",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run build -w @tmvd/shared && concurrently -k -n shared,server,client -c gray,magenta,cyan \"npm run dev -w @tmvd/shared\" \"npm run dev -w @tmvd/server\" \"npm run dev -w @tmvd/client\"",
+    "dev:client": "npm run dev -w @tmvd/client",
+    "dev:server": "npm run build -w @tmvd/shared && npm run dev -w @tmvd/server",
+    "build": "npm run build -w @tmvd/shared && npm run build -w @tmvd/client && npm run build -w @tmvd/server",
+    "start": "npm run start -w @tmvd/server",
+    "typecheck": "npm run typecheck -w @tmvd/shared && npm run typecheck -w @tmvd/client && npm run typecheck -w @tmvd/server",
+    "test": "npm run test -w @tmvd/shared"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "typescript": "~5.9.3"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}
