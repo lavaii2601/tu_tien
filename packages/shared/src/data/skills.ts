@@ -121,6 +121,46 @@ const LIST: SkillDef[] = [
     icon: { shape: 'skill', color: '#8a1a2a', glyph: '祭' },
     behavior: { kind: 'buff', duration: 8, status: 'bloodRage', power: 0.4, selfDamage: 0.15, visual: 'bloodAura' },
   },
+  /* Cửu Cung Trận Quyết — Trận Tu */
+  {
+    id: 'khonLinhTran', name: 'Khốn Linh Trận', element: 'tho', cost: 20, cooldown: 12, castTime: 0.3, scaling: 0.35,
+    desc: 'Cắm trận kỳ tại vị trí chỉ định: kết giới ngọc lam trong 5 giây, bào mòn và làm chậm kẻ địch bên trong.',
+    icon: { shape: 'skill', color: '#86f2e4', glyph: '困' },
+    behavior: { kind: 'field', range: 7, radius: 2.8, duration: 5, tick: 0.5, visual: 'jadeArray' },
+    status: { id: 'slow', chance: 1, duration: 1, power: 0.35 },
+  },
+  {
+    id: 'ngocBichKetGioi', name: 'Ngọc Bích Kết Giới', element: 'thuy', cost: 18, cooldown: 18, castTime: 0, scaling: 0,
+    desc: 'Kết giới ngọc lam bao quanh thân: hộ thuẫn bằng 22% khí huyết tối đa và giảm 15% sát thương trong 6 giây.',
+    icon: { shape: 'skill', color: '#5fd6c4', glyph: '界' },
+    behavior: { kind: 'buff', duration: 6, shield: 0.22, status: 'defUp', power: 0.15, visual: 'jadeBarrier' },
+  },
+  {
+    id: 'thatSatPhuTran', name: 'Thất Sát Phù Trận', element: 'tho', cost: 26, cooldown: 11, castTime: 0.25, scaling: 0.9,
+    desc: 'Phù văn khắc xuống đất rồi nổ liên hoàn ba lần, mỗi lần đẩy lùi kẻ địch.',
+    icon: { shape: 'skill', color: '#7ad8c8', glyph: '符' },
+    behavior: { kind: 'aoe', range: 7, radius: 2.6, delay: 0.6, hits: 3, interval: 0.35, knockback: 1, visual: 'runeBurst' },
+  },
+  /* Vạn Linh Ngự Thú Quyết — Ngự Thú */
+  {
+    id: 'linhThuTrieuHoi', name: 'Linh Thú Triệu Hồi', element: 'moc', cost: 22, cooldown: 16, castTime: 0.25, scaling: 0.6,
+    desc: 'Thổi tiêu triệu hồi hai linh thú lam bay quanh thân, tự lao vào kẻ địch gần đó trong 12 giây.',
+    icon: { shape: 'skill', color: '#9ddbec', glyph: '召' },
+    behavior: { kind: 'summon', count: 2, duration: 12, strikeRange: 5, strikeInterval: 0.9, visual: 'spiritBeast' },
+  },
+  {
+    id: 'thanhLinhTieu', name: 'Thanh Linh Tiêu Âm', element: 'phong', cost: 16, cooldown: 9, castTime: 0.15, scaling: 1.3,
+    desc: 'Tiếng tiêu hóa sóng âm quanh thân, đẩy lùi và làm chậm kẻ địch áp sát.',
+    icon: { shape: 'skill', color: '#b8e8f2', glyph: '簫' },
+    behavior: { kind: 'aoe', range: 0, radius: 3, delay: 0, atSelf: true, knockback: 2.2, visual: 'flute' },
+    status: { id: 'slow', chance: 1, duration: 2, power: 0.3 },
+  },
+  {
+    id: 'thuHonPhuThe', name: 'Thú Hồn Phụ Thể', element: 'phong', cost: 20, cooldown: 20, castTime: 0, scaling: 0,
+    desc: 'Thú hồn nhập thân: công kích +25% trong 8 giây.',
+    icon: { shape: 'skill', color: '#7cc8e0', glyph: '魂' },
+    behavior: { kind: 'buff', duration: 8, status: 'atkUp', power: 0.25, visual: 'beastSpirit' },
+  },
 
   /* ── Pháp bảo ── */
   {

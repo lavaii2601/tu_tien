@@ -127,10 +127,10 @@ export class Projectile {
   }
 }
 
-export type HazardVisual = 'fire' | 'poison' | 'pagoda' | 'tornado' | 'blood' | 'vines' | 'frost' | 'thunder';
+export type HazardVisual = 'fire' | 'poison' | 'pagoda' | 'tornado' | 'blood' | 'vines' | 'frost' | 'thunder' | 'jade';
 
 const HAZARD_TINT: Record<HazardVisual, number> = {
-  fire: 0xff7a3a, poison: 0x9fe05a, pagoda: 0xe8c872, tornado: 0xc8b8e8, blood: 0xff3a4a, vines: 0x7fcf6a, frost: 0xbfeaff, thunder: 0xd0b0ff,
+  fire: 0xff7a3a, poison: 0x9fe05a, pagoda: 0xe8c872, tornado: 0xc8b8e8, blood: 0xff3a4a, vines: 0x7fcf6a, frost: 0xbfeaff, thunder: 0xd0b0ff, jade: 0x86f2e4,
 };
 
 export interface HazardOpts {
@@ -167,7 +167,7 @@ export class Hazard {
     this.vx = o.vx ?? 0;
     this.vy = o.vy ?? 0;
     const tint = HAZARD_TINT[o.visual];
-    if (o.visual === 'fire' || o.visual === 'pagoda' || o.visual === 'blood' || o.visual === 'frost') {
+    if (o.visual === 'fire' || o.visual === 'pagoda' || o.visual === 'blood' || o.visual === 'frost' || o.visual === 'jade') {
       this.parts.push(world.fx.formation(o.x, o.y, o.r, tint, o.duration, 0.7, o.visual === 'pagoda' ? -0.5 : 1));
     }
     if (o.visual === 'poison') {
@@ -273,12 +273,12 @@ export class SwordSummon {
     private readonly world: WorldScene,
     private readonly owner: Actor,
     private readonly phase: number,
-    private readonly o: { duration: number; strikeRange: number; interval: number; hit: HitInfo; tint: number },
+    private readonly o: { duration: number; strikeRange: number; interval: number; hit: HitInfo; tint: number; texture?: string },
   ) {
     this.x = owner.x;
     this.y = owner.y;
     this.strikeCd = o.interval * (0.3 + phase * 0.25);
-    this.img = world.fx.sprite('fx_flyingSword', this.x, this.y, this.z, o.tint, 1);
+    this.img = world.fx.sprite(o.texture ?? 'fx_flyingSword', this.x, this.y, this.z, o.tint, 1);
   }
 
   update(dt: number): void {

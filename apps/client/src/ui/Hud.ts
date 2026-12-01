@@ -1,6 +1,6 @@
-import { GROUND, REALMS, STATUSES, getItem, getSkill, realmIndex } from '@tmvd/shared';
+import { GROUND, REALMS, STATUSES, TANG_TIEN_CHAMBERS, getItem, getSkill, realmIndex, tangTienChamberAt } from '@tmvd/shared';
 import { iconUrl } from '../art/icons';
-import { portraitUrl } from '../art/portrait';
+import { drawnBust } from '../art/lookPreview';
 import { activeClassAppearance, CLASS_ART, classPortrait, type PortraitMood } from '../art/classArt';
 import { isVoid } from '../art/tiles';
 import { SKILL_KEY_LABELS } from '../config';
@@ -29,6 +29,7 @@ export class Hud {
   private readonly portraitImage: HTMLImageElement;
   private readonly portraitFrame: HTMLElement;
   private fallbackPortrait: string | null = null;
+  private fallbackKey = '';
   private readonly portraitGlyph: HTMLElement;
   private readonly portraitLevel: HTMLElement;
   private readonly statusEl: HTMLElement;
@@ -237,9 +238,12 @@ export class Hud {
       this.portraitFrame.title = art.name;
       this.portraitFrame.style.setProperty('--portrait-accent', art.accent);
     } else {
-      if (!this.fallbackPortrait) {
-        const look = s.playerLook();
-        this.fallbackPortrait = portraitUrl(`player:${JSON.stringify(look)}`, look);
+      // Re-derive when the drawn look changes (custom gender/hair can be edited in-game).
+      const look = s.playerLook();
+      const lookKey = `player:${JSON.stringify(look)}`;
+      if (lookKey !== this.fallbackKey) {
+        this.fallbackKey = lookKey;
+        this.fallbackPortrait = drawnBust(look);
       }
       picture = this.fallbackPortrait;
       this.portraitFrame.title = '';
@@ -269,12 +273,17 @@ export class Hud {
       this.el.dataset.zone = map.zoneId;
       this.zoneLabel.innerHTML = '';
       this.zoneLabel.append(h('b', null, map.zoneId ? this.ui.zoneName() : ''));
-      this.clock.textContent = map.zoneId === 'doKiep' ? 'Trúc Cơ Chi Kiếp' : `${w.timeLabel()} · ${s.isNight ? 'Đêm' : 'Ngày'}`;
+      this.clock.textContent = map.zoneId === 'doKiep' ? 'Trúc Cơ Chi Kiếp'
+        : map.zoneId === 'tangTien' ? tangTienChamberAt(map.py).name : `${w.timeLabel()} · ${s.isNight ? 'Đêm' : 'Ngày'}`;
     }
     this.drawMinimap(map);
   }
 
   private drawMinimap(m: MinimapData): void {
+    if (m.zoneId === 'tangTien') {
+      this.drawTangTienOverview(m);
+      return;
+    }
     const K = 3;
     if (m.zoneId !== this.miniZone) {
       this.miniZone = m.zoneId;
@@ -358,6 +367,59 @@ export class Hud {
     g.arc(W / 2, W / 2, 5, 0, Math.PI * 2);
     g.fill();
     g.stroke();
+  }
+
+  private drawTangTienOverview(m: MinimapData): void {
+    const W = this.mini.width;
+    const mapX = (x: number) => W / 2 + (x - 20) * 12;
+    const mapY = (y: number) => 20 + y * (W - 40) / m.height;
+    if (this.miniZone !== m.zoneId) {
+      this.miniZone = m.zoneId;
+      const base = document.createElement('canvas');
+      base.width = W;
+      base.height = W;
+      const art = base.getContext('2d')!;
+      art.fillStyle = '#0c1123';
+      art.fillRect(0, 0, W, W);
+      for (let y = 0; y < m.height; y++) {
+        for (let x = 0; x < m.width; x++) {
+          const i = y * m.width + x;
+          const gr = m.ground[i]!;
+          if (isVoid(gr)) continue;
+          art.fillStyle = m.blocked[i] ? '#303655' : gr === GROUND.plaza ? '#9c98c8'
+            : gr === GROUND.bloodStone ? '#824c64' : '#586589';
+          art.fillRect(mapX(x), mapY(y), 12.15, (W - 40) / m.height + 0.15);
+        }
+      }
+      for (const room of TANG_TIEN_CHAMBERS) {
+        art.strokeStyle = `#${room.color.toString(16).padStart(6, '0')}`;
+        art.lineWidth = 2;
+        art.beginPath();
+        art.ellipse(mapX(20), mapY(room.y), room.radius * 10, room.radius * 2.8, 0, 0, Math.PI * 2);
+        art.stroke();
+      }
+      this.miniBase = base;
+    }
+    const g = this.mini.getContext('2d')!;
+    if (this.miniBase) g.drawImage(this.miniBase, 0, 0);
+    const s = this.ui.session!;
+    for (const [y, flag] of [[49.6, 'tt.puzzle'], [87.4, 'boss.macHuyen']] as const) {
+      if (s.state.flags[flag]) continue;
+      g.fillStyle = '#e6ab87';
+      g.fillRect(mapX(18.3), mapY(y) - 1.5, 40, 3);
+    }
+    const dot = (x: number, y: number, radius: number, color: string) => {
+      g.fillStyle = color;
+      g.beginPath();
+      g.arc(mapX(x), mapY(y), radius, 0, Math.PI * 2);
+      g.fill();
+    };
+    for (const p of m.portals) dot(p.x + p.w / 2, p.y + p.h / 2, 5, '#9fd7ff');
+    for (const mo of m.monsters) if (mo.boss) dot(mo.x, mo.y, 5.5, '#ff716c');
+    const hint = s.quests.tracker().find(t => t.hint?.zone === m.zoneId)?.hint;
+    if (hint) dot(hint.x, hint.y, 5, '#ffd86a');
+    dot(m.px, m.py, 7, '#121a2f');
+    dot(m.px, m.py, 4.6, '#ffffff');
   }
 
   destroy(): void {

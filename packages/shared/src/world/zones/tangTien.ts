@@ -2,6 +2,19 @@ import { A } from '../../logic/actions.js';
 import { C } from '../../logic/conditions.js';
 import { GROUND as G, type ZoneDef } from '../types.js';
 
+export const TANG_TIEN_CHAMBERS = [
+  { name: 'Lối vào', y: 7.5, until: 14.5, color: 0xdfb97d, radius: 3.7 },
+  { name: 'Khôi Lỗi Điện', y: 22.5, until: 31.5, color: 0xa8a7d4, radius: 2.6 },
+  { name: 'Ngũ Hành Trận', y: 41, until: 50.5, color: 0xadacdf, radius: 3.4 },
+  { name: 'Kiếm Trủng', y: 59, until: 67.6, color: 0xadb9d9, radius: 4.3 },
+  { name: 'Huyết Trận', y: 76.5, until: 86.6, color: 0xed666b, radius: 5.3 },
+  { name: 'Thiên Môn Điện', y: 96, until: 106, color: 0x73d9f8, radius: 5.3 },
+] as const;
+
+export function tangTienChamberAt(y: number) {
+  return TANG_TIEN_CHAMBERS.find(room => y < room.until) ?? TANG_TIEN_CHAMBERS[5];
+}
+
 /** Táng Tiên Cốc — bí cảnh thượng cổ, nơi Thiên Môn từng mở. */
 export const tangTien: ZoneDef = {
   id: 'tangTien',
@@ -11,7 +24,7 @@ export const tangTien: ZoneDef = {
   height: 106,
   qiDensity: 1.6,
   safe: false,
-  ambient: { particles: ['motes', 'mist'], dayNight: false, darkness: 0.32, tint: 0xbfcde6, bgColor: 0x06070b },
+  ambient: { particles: ['motes', 'mist'], dayNight: false, darkness: 0.24, tint: 0xbbbee9, bgColor: 0x080b17 },
   build: (b) => {
     b.fill(G.abyss);
     const corridor = (y0: number, y1: number) => b.line([[20, y0], [20, y1]], 3.2, G.rock, 0.3);
@@ -42,14 +55,32 @@ export const tangTien: ZoneDef = {
     b.reserveGround([G.rock, G.plaza]);
 
     // Trang trí
-    for (const [x, y] of [[15.6, 4.6], [24.4, 4.6], [15.6, 10.4], [24.4, 10.4]] as const) b.prop('brazier', x, y);
+    for (const [x, y] of [[16.6, 4.6], [23.4, 4.6], [16.6, 10.4], [23.4, 10.4]] as const) b.prop('brazier', x, y, { variant: 1 });
     for (const [x, y] of [[14, 17], [26, 17], [14, 28], [26, 28]] as const) b.prop('ruinPillar', x, y);
     for (const [x, y] of [[13, 35], [27, 35], [13, 46], [27, 46]] as const) b.prop('ruinPillar', x, y);
+    for (const x of [14.8, 25.2]) b.prop('swordStatue', x, 19.2, { scale: 0.72 });
+    for (const x of [13.5, 26.5]) {
+      b.prop('brazier', x, 41, { variant: 1 });
+      b.prop('ruinPillar', x, 54.2);
+      b.prop('ruinPillar', x, 64.2);
+    }
+    b.prop('swordStatue', 22.2, 59.4, { scale: 1.12 });
+    b.reserve(18.2, 52, 21.8, 67);
     b.scatter(['brokenSword'], 34, [11.5, 52.5, 28.5, 65.5], { spacing: 1 });
     b.scatter(['bones', 'rock'], 10, [11.5, 52.5, 28.5, 65.5], { spacing: 1 });
     b.scatter(['crystal', 'stalagmite'], 10, [13, 16, 27, 29], { spacing: 2 });
     b.scatter(['bones'], 8, [12, 68, 28, 84], { spacing: 1.5 });
-    for (const [x, y] of [[13.6, 90], [26.4, 90], [13.6, 101], [26.4, 101]] as const) b.prop('brazier', x, y);
+    for (const x of [15.2, 24.8]) {
+      b.prop('banner', x, 71.8);
+      b.prop('brazier', x, 74, { variant: 1 });
+      b.prop('brazier', x, 80.5, { variant: 1 });
+      b.prop('brazier', x, 91.4);
+      b.prop('brazier', x, 100.3);
+    }
+    for (const x of [13.5, 26.5]) b.prop('ruinPillar', x, 96.4, { scale: 1.12 });
+    for (const [x, y] of [[23.8, 5.8], [14.4, 22.2], [25.9, 24.6], [13.8, 58], [26.7, 63.3], [14.8, 98.4], [25.7, 98.6]] as const) {
+      b.prop('crystal', x, y, { noBlock: true, scale: 1.38 });
+    }
     b.gate('arch', 20, 87.4);
     b.gate('arch', 20, 49.6);
 

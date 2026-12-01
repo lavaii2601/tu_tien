@@ -586,6 +586,37 @@ function gateDraw(stone: boolean, alongX: boolean): Drawn {
   });
 }
 
+function cavernArch(): Drawn {
+  const s = sizeFor(4, 3, 148, 10);
+  return make(s.w, s.h, s.ax, s.ay, (g, ax, ay) => {
+    const project = (x: number, h: number): P => [ax + x * HALF_W, ay + x * HALF_H - h];
+    for (const side of [-1.6, 1.6]) {
+      const p = project(side, 0);
+      groundShadow(g, p[0], p[1], 17, 7);
+      const edge = '#292a40';
+      isoBox(g, p[0], p[1], 0.84, 0.7, 10, { top: '#8389a0', left: '#5b627a', right: '#383d58', edge });
+      for (let i = 0; i < 4; i++) {
+        isoBox(g, p[0], p[1], 0.56, 0.49, 17.5, { top: '#7790ab', left: '#626e92', right: '#424967', edge }, 10 + i * 17.5);
+      }
+      isoBox(g, p[0], p[1], 0.76, 0.6, 8, { top: '#8f9ab9', left: '#686f91', right: '#484d6c', edge }, 80);
+    }
+    const spring = 85;
+    for (let i = 0; i < 11; i++) {
+      const a = i * Math.PI / 11;
+      const b = (i + 1) * Math.PI / 11;
+      const outer = (t: number) => project(Math.cos(t) * 1.99, spring + Math.sin(t) * 48);
+      const inner = (t: number) => project(Math.cos(t) * 1.27, spring + Math.sin(t) * 32);
+      poly(g, [outer(a), outer(b), inner(b), inner(a)], i % 2 ? '#666f93' : '#777fa0', '#2e344d', 1.1);
+      line(g, ...outer(a), ...outer(b), alpha('#b9d0eb', 0.65), 1.35);
+      line(g, ...inner(a + 0.03), ...inner(b - 0.03), alpha('#78c8fa', 0.55), 1.1);
+    }
+    const gem = project(0, 124);
+    glow(g, gem[0], gem[1], 19, '#75c4ff', 0.53);
+    circle(g, gem[0], gem[1], 7, '#354774', '#b1dcff', 1.15);
+    circle(g, gem[0], gem[1], 3.4, '#80cffa');
+  });
+}
+
 function wallSeg(alongX: boolean, h: number, col: string, crenel: boolean): Drawn {
   const s = sizeFor(1, 1, h + 10, 6);
   return make(s.w, s.h, s.ax, s.ay, (g, ax, ay) => {
@@ -1011,13 +1042,14 @@ function bloodPillar(): Drawn {
   });
 }
 
-function brazier(): Drawn {
+function brazier(warm: boolean): Drawn {
   return make(40, 60, 20, 54, (g, ax, ay) => {
     groundShadow(g, ax + 2, ay + 1, 12, 5);
     for (const dx of [-7, 0, 7]) line(g, ax + dx, ay, ax + dx * 0.6, ay - 18, '#3e3a40', 2);
     ellipse(g, ax, ay - 20, 11, 4.4, '#4e4a54', '#2a2830', 0.8);
-    glow(g, ax, ay - 30, 22, '#5ad0ff', 0.5);
-    poly(g, [[ax - 7, ay - 21], [ax - 3, ay - 36], [ax, ay - 27], [ax + 3, ay - 40], [ax + 7, ay - 21]], radial(g, ax, ay - 24, 18, [[0, '#ffffff'], [0.4, '#8fe6ff'], [1, '#2a7aaa']]));
+    glow(g, ax, ay - 30, 22, warm ? '#ff9c55' : '#5ad0ff', 0.5);
+    poly(g, [[ax - 7, ay - 21], [ax - 3, ay - 36], [ax, ay - 27], [ax + 3, ay - 40], [ax + 7, ay - 21]],
+      radial(g, ax, ay - 24, 18, [[0, '#ffffff'], [0.4, warm ? '#ffd487' : '#8fe6ff'], [1, warm ? '#e35e29' : '#2a7aaa']]));
   });
 }
 
@@ -1112,7 +1144,7 @@ const DRAWERS: Record<PropKind, PropDrawer> = {
     ? pagodaTower(3, 3.4, '#4a3a5a', '#2a1a2a', '#2a2a3e', '#c9a45c', 26, 'spire')
     : pagodaTower(3, 3.6, '#5a3a2a', '#2a1a12', '#34404e', '#c9a45c', 28, 'spire'),
   gate: (v) => gateDraw(false, v === 1),
-  arch: (v) => gateDraw(true, v === 1),
+  arch: (v) => v === 2 ? cavernArch() : gateDraw(true, v === 1),
   pavilion: () => {
     const s = sizeFor(3.8, 3.8, 110);
     return make(s.w, s.h, s.ax, s.ay, (g, ax, ay) => {
@@ -1186,7 +1218,7 @@ const DRAWERS: Record<PropKind, PropDrawer> = {
   altar: () => altar(),
   bones: (v) => bones(321 + v),
   bloodPillar: () => bloodPillar(),
-  brazier: () => brazier(),
+  brazier: (v) => brazier(v === 1),
   herbNode: () => herbNode(),
   oreNode: () => oreNode(),
   catSpot: () => catSpot(),

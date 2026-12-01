@@ -4,6 +4,18 @@ import {
 } from '@tmvd/shared';
 
 export const HAIR_COLORS = ['#161212', '#3a2a1e', '#5a3a24', '#8a6a4a', '#c8c0b0', '#2a2a3a', '#6a2a22', '#e8e0d0'];
+
+/** Drawn player look — shared by the game and the character-creation preview. */
+export function buildPlayerLook(gender: 'nam' | 'nu', hairColor: number, [robe, robe2]: readonly [string, string] | string[], weaponKind: string): HumanoidLook {
+  return {
+    gender,
+    hair: HAIR_COLORS[hairColor] ?? HAIR_COLORS[0]!,
+    hairStyle: gender === 'nam' ? 'crown' : 'long',
+    robe: robe!, robe2: robe2!, sash: robe2!,
+    held: (weaponKind === 'quyen' ? 'none' : weaponKind) as HumanoidLook['held'],
+    build: 'normal',
+  };
+}
 import { EventBus } from '../core/EventBus';
 import type { GameEvents } from '../core/events';
 import { StatSystem } from '../modules/character/StatSystem';
@@ -98,23 +110,27 @@ export class GameSession {
   /** The player's current humanoid look (gender, hair, equipped robe & weapon). */
   playerLook(): HumanoidLook {
     const c = this.state.character;
-    const [robe, robe2] = this.equipment.robeColors();
-    const kind = this.equipment.weaponKind();
-    return {
-      gender: c.gender,
-      hair: HAIR_COLORS[c.hairColor] ?? HAIR_COLORS[0]!,
-      hairStyle: c.gender === 'nam' ? 'crown' : 'long',
-      robe, robe2, sash: robe2,
-      held: kind === 'quyen' ? 'none' : kind,
-      build: 'normal',
-    };
+    return buildPlayerLook(c.gender, c.hairColor, this.equipment.robeColors(), this.equipment.weaponKind());
   }
 
+  /** Class illustration (id) or "follow main technique" (undefined). Leaves the custom look. */
   setClassAppearance(id?: ClassAppearanceId): void {
     const character = this.state.character;
-    if (character.classAppearance === id) return;
+    if (character.classAppearance === id && character.look !== 'custom') return;
     if (id) character.classAppearance = id;
     else delete character.classAppearance;
+    character.look = 'class';
+    this.bus.emit('appearance:changed', {});
+    this.requestAutosave();
+  }
+
+  /** Switch to the drawn look with the given gender and hair colour (index into HAIR_COLORS). */
+  setCustomLook(gender: 'nam' | 'nu', hairColor: number): void {
+    const character = this.state.character;
+    if (character.look === 'custom' && character.gender === gender && character.hairColor === hairColor) return;
+    character.look = 'custom';
+    character.gender = gender;
+    character.hairColor = hairColor;
     this.bus.emit('appearance:changed', {});
     this.requestAutosave();
   }

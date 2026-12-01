@@ -73,7 +73,9 @@ Client đánh giá bằng `session.check(conds)` và chạy bằng `session.acti
 ## Lưu game
 
 - `SaveSchema` (zod) trong `shared/save/schema.ts` là hợp đồng duy nhất giữa client, LocalStorage và server. `SAVE_VERSION` + `migrateSave()` để nâng cấp bản lưu cũ.
-- Client: 3 ô lưu LocalStorage; nếu đăng nhập, mỗi ô liên kết một nhân vật trên máy chủ. Lưu tự động sau sự kiện quan trọng.
+- Bắt buộc đăng nhập: mọi nhân vật nằm trên máy chủ (tối đa 5 / tài khoản). Client giữ thêm một bản dự phòng mỗi nhân vật trong LocalStorage (`tmvd.save.c_<id>`): nếu lần lưu lên máy chủ thất bại (mất mạng, phiên hết hạn), lần đăng nhập sau sẽ thấy bản dự phòng mới hơn và tự đưa lên. Lưu tự động sau sự kiện quan trọng.
+- Bản lưu cũ chỉ có trên trình duyệt (`slot1–3`, trước khi bắt buộc đăng nhập) được hiển thị ở màn chọn nhân vật để *Đưa lên tài khoản*.
+- Tạo nhân vật: `newCharacter()` (`shared/data/classes.ts`) — trường phái tặng công pháp khởi đầu tầng 1 (ngoại lệ có chủ đích với yêu cầu cảnh giới), gắn kỹ năng đầu vào ô Q; `character.classId` lưu phái đã chọn, `character.look` = `class` | `custom`.
 - Đồng bộ lạc quan: mỗi lần `PUT` gửi `version` đang có; máy chủ trả `409` nếu bản trên máy chủ mới hơn (chơi trên hai máy).
 - MVP để client làm chủ trạng thái; server kiểm tra schema và chặn trạng thái bất khả thi. Khi có multiplayer, phần chiến đấu/tiến trình sẽ chuyển về server (xem ROADMAP).
 

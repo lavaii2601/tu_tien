@@ -67,6 +67,22 @@ const LIST: TechniqueDef[] = [
     onLearn: [{ type: 'daoTam', axis: 'maKhi', delta: 15 }, { type: 'daoTam', axis: 'hacDao', delta: 5 }],
     source: 'Mật thất Hắc Phong Trại',
   },
+  {
+    id: 'cuuCungTranQuyet', name: 'Cửu Cung Trận Quyết', school: 'Trận Tu', elements: ['tho', 'thuy'], rarity: 'huyen', glyph: '陣', color: '#86f2e4',
+    desc: 'Lấy cửu cung làm gốc, cắm trận kỳ là thành kết giới. Người tu trận không cần nhanh — chỉ cần kẻ địch bước vào đúng chỗ.',
+    maxLevel: 5, levelReq: [1, 2, 3, 5, 6], insightCost: [0, 1, 1, 2, 2],
+    passive: { maxMp: 15, def: 2, statusPower: 0.03 },
+    skills: [{ id: 'khonLinhTran', at: 1 }, { id: 'ngocBichKetGioi', at: 2 }, { id: 'thatSatPhuTran', at: 4 }],
+    cultivationMul: 1.05, source: 'Truyền thừa Trận Tu',
+  },
+  {
+    id: 'vanLinhNguThuQuyet', name: 'Vạn Linh Ngự Thú Quyết', school: 'Ngự Thú', elements: ['moc', 'phong'], rarity: 'huyen', glyph: '獸', color: '#9ddbec',
+    desc: 'Dùng tiếng tiêu thông linh, lấy tâm hồn mình kết khế với linh thú. Kẻ ngự thú không bao giờ đánh một mình.',
+    maxLevel: 5, levelReq: [1, 2, 3, 5, 6], insightCost: [0, 1, 1, 2, 2],
+    passive: { maxHp: 15, hpRegen: 0.2, moveSpeed: 0.15 },
+    skills: [{ id: 'linhThuTrieuHoi', at: 1 }, { id: 'thanhLinhTieu', at: 2 }, { id: 'thuHonPhuThe', at: 4 }],
+    cultivationMul: 1.05, source: 'Truyền thừa Ngự Thú',
+  },
 ];
 
 export const TECHNIQUES: Record<string, TechniqueDef> = Object.fromEntries(LIST.map((t) => [t.id, t]));

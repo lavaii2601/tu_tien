@@ -39,6 +39,10 @@ export const SaveSchema = z.object({
     gender: z.enum(['nam', 'nu']),
     hairColor: z.number().int().min(0).max(7),
     classAppearance: z.enum(CLASS_APPEARANCE_IDS).optional(),
+    /** School chosen at character creation (grants its starting technique). Absent on older saves. */
+    classId: z.enum(CLASS_APPEARANCE_IDS).optional(),
+    /** 'custom' = drawn look from gender + hair colour; 'class' or absent = class illustration rules. */
+    look: z.enum(['class', 'custom']).optional(),
     spiritRoot: z.enum(ROOT_IDS).nullable(),
     realm: z.enum(REALM_IDS),
     stage: z.number().int().min(0).max(3),
@@ -110,17 +114,36 @@ export interface SaveSummary {
   zone: string;
   playTime: number;
   updatedAt: number;
+  /** School chosen at creation (absent for characters made before classes). */
+  classId?: ClassAppearanceId;
+  /** What a character list needs to draw the right portrait (absent on older summaries). */
+  appearance?: {
+    gender: 'nam' | 'nu';
+    hairColor: number;
+    classAppearance?: ClassAppearanceId;
+    look?: 'class' | 'custom';
+    mainTechnique: string | null;
+  };
 }
 
 export function summarizeSave(s: SaveData): SaveSummary {
+  const c = s.character;
   return {
-    name: s.character.name,
-    realm: s.character.realm,
-    stage: s.character.stage,
-    level: levelOf(s.character.realm, s.character.stage),
-    zone: s.character.position.zone,
+    name: c.name,
+    realm: c.realm,
+    stage: c.stage,
+    level: levelOf(c.realm, c.stage),
+    zone: c.position.zone,
     playTime: s.meta.playTime,
     updatedAt: s.meta.updatedAt,
+    ...(c.classId ? { classId: c.classId } : {}),
+    appearance: {
+      gender: c.gender,
+      hairColor: c.hairColor,
+      ...(c.classAppearance ? { classAppearance: c.classAppearance } : {}),
+      ...(c.look ? { look: c.look } : {}),
+      mainTechnique: s.techniques.main,
+    },
   };
 }
 

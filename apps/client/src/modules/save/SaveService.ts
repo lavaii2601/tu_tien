@@ -60,6 +60,14 @@ export class SaveService {
     return LOCAL_SLOTS.find((s) => !localStorage.getItem(PREFIX + s)) ?? null;
   }
 
+  /**
+   * Local backup slot of a cloud character. Written on every save, so progress survives a failed
+   * cloud save (network drop, expired session) and is pushed up on the next login.
+   */
+  cacheSlot(cloudId: string): string {
+    return `c_${cloudId}`;
+  }
+
   cloudLink(slot: string): string | null {
     return localStorage.getItem(LINK + slot);
   }

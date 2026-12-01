@@ -1,0 +1,10 @@
+/* "Tùy chỉnh" option in the K panel's appearance gallery (extends the class gallery styles in styles.css). */
+.class-option-custom {
+  width: 40px; height: 40px; flex: none; display: grid; place-items: center; border-radius: 50%;
+  border: 1px dashed rgba(232, 200, 114, 0.6); color: var(--gold-2); font-size: 18px;
+}
+.class-preview.custom { border-color: var(--gold); }
+.class-preview-figure { display: grid; place-items: center; }
+.class-preview-figure .custom-figure { height: 160px; width: auto; filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.5)); }
+.class-preview.custom .choice-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.class-preview.custom button.opt { color: var(--text); font-family: var(--serif); }

@@ -1,5 +1,5 @@
 import {
-  DAO_TAM_AXES, DAO_TAM_INFO, EQUIP_SLOTS, FACTIONS, ITEMS, QUESTS, SPIRIT_ROOTS, TECHNIQUES, ZONE_DEFS,
+  CLASSES, DAO_TAM_AXES, DAO_TAM_INFO, EQUIP_SLOTS, FACTIONS, ITEMS, QUESTS, SPIRIT_ROOTS, TECHNIQUES, ZONE_DEFS,
   daoTamTitle, realmNameOfLevel,
   type AdminAccount, type AdminCharacterDetail, type AdminCharacterRow, type AdminOverview, type AuditEntry, type CountRow,
   type DaoTamAxis,
@@ -272,6 +272,8 @@ function characterDetail(c: AdminCharacterDetail): Node[] {
   const active = Object.entries(s.quests.active);
   return [
     h('dl', { class: 'facts' },
+      fact('Trường phái', ch.classId ? CLASSES[ch.classId].name : (s.techniques.main ? TECHNIQUES[s.techniques.main]?.school ?? '—' : 'Chưa chọn')),
+      fact('Ngoại hình', ch.look === 'custom' ? `Tùy chỉnh · ${ch.gender === 'nam' ? 'Nam' : 'Nữ'}` : 'Hình trường phái'),
       fact('Cảnh giới', realmNameOfLevel(c.level)),
       fact('Tu vi', Math.floor(ch.tuVi)),
       fact('Linh căn', ch.spiritRoot ? SPIRIT_ROOTS[ch.spiritRoot].name : 'Chưa thức tỉnh'),

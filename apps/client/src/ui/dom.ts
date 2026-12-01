@@ -8,7 +8,14 @@ export function h(tag: string, attrs?: Attrs, ...children: Child[]): HTMLElement
     for (const [k, v] of Object.entries(attrs)) {
       if (v === undefined || v === null || v === false) continue;
       if (k === 'class') el.className = String(v);
-      else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+      else if (k === 'style' && typeof v === 'object') {
+        // Custom properties (--accent) need setProperty; Object.assign silently drops them.
+        for (const [sk, sv] of Object.entries(v as Record<string, unknown>)) {
+          if (sv === undefined || sv === null) continue;
+          if (sk.startsWith('--')) el.style.setProperty(sk, String(sv));
+          else (el.style as unknown as Record<string, unknown>)[sk] = sv;
+        }
+      }
       else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v as EventListener);
       else if (k === 'html') el.innerHTML = String(v);
       else if (v === true) el.setAttribute(k, '');

@@ -9,6 +9,8 @@ import { Entity } from './Entity';
 export class InteractableObj extends Entity {
   private img: Phaser.GameObjects.Image | null = null;
   private orb: Phaser.GameObjects.Image | null = null;
+  private crest: Phaser.GameObjects.Arc | null = null;
+  private element: Element = 'none';
   present = false;
   private checkTimer = 0;
   private readonly isDoor: boolean;
@@ -27,8 +29,16 @@ export class InteractableObj extends Entity {
         world.tweens.add({ targets: this.img, scaleY: ART_SCALE * 1.04, duration: 1200, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
       }
       if (def.kind === 'pillar') {
-        this.orb = world.add.image(0, -34, 'fx_glow').setScale(ART_SCALE * 0.55).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.25);
-        this.view.add(this.orb);
+        this.element = def.id.replace('tt_p_', '') as Element;
+        const info = ELEMENT_INFO[this.element] ?? ELEMENT_INFO.none;
+        const color = hexToInt(info.color);
+        this.orb = world.add.image(0, -70, 'fx_glow').setTint(color)
+          .setScale(ART_SCALE * 0.65).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0.3);
+        this.crest = world.add.circle(0, -73, 12, 0x1c233e, 0.87).setStrokeStyle(1.5, color, 0.7);
+        const icon = world.add.text(0, -73, info.glyph, {
+          fontFamily: 'KaiTi, SimSun, serif', fontSize: '15px', color: info.color,
+        }).setOrigin(0.5);
+        this.view.add([this.orb, this.crest, icon]);
       }
     }
     this.view.addAt(this.img, 0);
@@ -66,10 +76,12 @@ export class InteractableObj extends Entity {
     if (this.checkTimer <= 0) {
       this.checkTimer = 0.4;
       this.refresh();
-      if (this.orb) {
-        const el = this.def.id.replace('tt_p_', '') as Element;
-        const lit = String(this.world.session.state.flags['tt.seq'] ?? '').split(',').includes(el) || !!this.world.session.state.flags['tt.puzzle'];
-        this.orb.setTint(hexToInt(ELEMENT_INFO[el]?.color ?? '#ffffff')).setAlpha(lit ? 1 : 0.25).setScale(ART_SCALE * (lit ? 0.9 : 0.55));
+      if (this.orb && this.crest) {
+        const { flags } = this.world.session.state;
+        const lit = String(flags['tt.seq'] ?? '').split(',').includes(this.element) || !!flags['tt.puzzle'];
+        const color = hexToInt((ELEMENT_INFO[this.element] ?? ELEMENT_INFO.none).color);
+        this.crest.setStrokeStyle(lit ? 2.4 : 1.5, color, lit ? 1 : 0.7);
+        this.orb.setAlpha(lit ? 1 : 0.3).setScale(ART_SCALE * (lit ? 1.12 : 0.65));
       }
     }
   }

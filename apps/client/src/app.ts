@@ -1,4 +1,4 @@
-import { createNewSave, parseSave, type SaveData } from '@tmvd/shared';
+import { newCharacter, parseSave, type NewCharacterOptions, type SaveData } from '@tmvd/shared';
 import type Phaser from 'phaser';
 import { SaveService } from './modules/save/SaveService';
 import { GameSession } from './session/GameSession';
@@ -8,6 +8,9 @@ import type { WorldInit } from './world/WorldScene';
 /**
  * Application controller: title ↔ world transitions. Scenes reach it through this module
  * instead of globals on window.
+ *
+ * Login is mandatory: every character lives on the server. A local copy per character
+ * (SaveService.cacheSlot) is only a backup for saves that could not reach the server.
  */
 class App {
   game!: Phaser.Game;
@@ -21,28 +24,36 @@ class App {
 
   showTitle(): void {
     this.ui.showTitle(this.saves, {
-      onNew: (name, gender, hair, slot) => {
-        const save = createNewSave(name, gender, hair);
-        this.saves.deleteLocal(slot);
-        this.saves.saveLocal(slot, save);
-        this.start(save, slot);
-      },
-      onLoadLocal: (slot) => {
-        const save = this.saves.loadLocal(slot);
-        if (save) this.start(save, slot);
-      },
-      onLoadCloud: async (id) => {
-        const r = await this.saves.api.getCharacter(id);
-        const parsed = parseSave(r.data);
-        if (!parsed.ok) throw new Error(parsed.error);
-        const linked = this.saves.listLocal().find((s) => s.cloudId === id)?.slot;
-        const slot = linked ?? this.saves.freeSlot() ?? 'slot3';
-        this.saves.saveLocal(slot, parsed.save);
-        this.saves.setCloudLink(slot, id);
-        const session = this.start(parsed.save, slot);
-        session.cloud = { id, version: r.version };
-      },
+      onPlay: (id) => this.play(id),
+      onCreate: (o) => this.create(o),
     });
+  }
+
+  private async play(id: string): Promise<void> {
+    const api = this.saves.api;
+    const r = await api.getCharacter(id);
+    const parsed = parseSave(r.data);
+    if (!parsed.ok) throw new Error(parsed.error);
+    const slot = this.saves.cacheSlot(id);
+    // A newer local backup means the last cloud save failed: continue from it and push it up.
+    const backup = this.saves.loadLocal(slot);
+    const useBackup = !!backup && backup.meta.updatedAt > parsed.save.meta.updatedAt;
+    const save = useBackup ? backup : parsed.save;
+    this.saves.saveLocal(slot, save);
+    this.saves.setCloudLink(slot, id);
+    const session = this.start(save, slot);
+    session.cloud = { id, version: r.version };
+    if (useBackup) void session.saveNow(true);
+  }
+
+  private async create(o: NewCharacterOptions): Promise<void> {
+    const save = newCharacter(o);
+    const r = await this.saves.api.createCharacter(save);
+    const slot = this.saves.cacheSlot(r.id);
+    this.saves.saveLocal(slot, save);
+    this.saves.setCloudLink(slot, r.id);
+    const session = this.start(save, slot);
+    session.cloud = { id: r.id, version: r.version };
   }
 
   private start(save: SaveData, slot: string): GameSession {

@@ -4,9 +4,11 @@ import { makeCanvas, seeded } from '../../art/canvas';
 import { ART_SCALE, type TextureFactory } from '../../art/TextureFactory';
 import { OUTSIDE, TILE_CH, TILE_CW, decal, drawBank, drawCliff, groundPriority, isVoid } from '../../art/tiles';
 import { TRIBULATION_ART } from '../../art/tribulation';
+import { drawTangTienCliff, TANG_TIEN_CLIFF_DEPTH, tangTienTile } from '../../art/tangTien';
 import { HALF_H, HALF_W } from '../../config';
 import { depthOf, toScreen } from '../../core/iso';
 import { TribulationStage } from './TribulationStage';
+import { addTangTienDecor } from './TangTienDecor';
 
 const CELL = 512;
 const CLIFF = 46;
@@ -63,16 +65,19 @@ export class ZoneRenderer {
     if (!this.tribulation) this.bakeGround();
     this.placeProps();
     this.addAmbientDecor();
+    if (zone.id === 'tangTien') this.decor.push(...addTangTienDecor(scene, tex, GROUND_DEPTH, GROUND_FX_DEPTH));
   }
 
   private bakeGround(): void {
     const z = this.zone;
     const W = z.width;
     const H = z.height;
+    const cavern = z.id === 'tangTien';
+    const cliffDepth = cavern ? TANG_TIEN_CLIFF_DEPTH : CLIFF;
     const minX = -H * HALF_W - TILE_CW;
     const maxX = W * HALF_W + TILE_CW;
     const minY = -TILE_CH;
-    const maxY = (W + H) * HALF_H + TILE_CH + CLIFF;
+    const maxY = (W + H) * HALF_H + TILE_CH + cliffDepth;
     const cols = Math.ceil((maxX - minX) / CELL);
     const rows = Math.ceil((maxY - minY) / CELL);
     const buckets: number[][] = Array.from({ length: cols * rows }, () => []);
@@ -85,7 +90,7 @@ export class ZoneRenderer {
         const c0 = Math.floor((sx - TILE_CW / 2 - minX) / CELL);
         const c1 = Math.floor((sx + TILE_CW / 2 - minX) / CELL);
         const r0 = Math.floor((sy - TILE_CH / 2 - minY) / CELL);
-        const r1 = Math.floor((sy + TILE_CH / 2 + CLIFF - minY) / CELL);
+        const r1 = Math.floor((sy + TILE_CH / 2 + cliffDepth - minY) / CELL);
         for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) if (r >= 0 && c >= 0 && r < rows && c < cols) buckets[r * cols + c]!.push(ty * W + tx);
       }
     }
@@ -100,11 +105,27 @@ export class ZoneRenderer {
         const oy = minY + r * CELL;
         const { c: canvas, g } = makeCanvas(CELL, CELL, 1);
         g.translate(-ox, -oy);
+        if (cavern) {
+          // Bake the drop before painting walkable tiles, including on the far
+          // sides of neighboring chambers.
+          const caveOrder = (i: number) => i % W + Math.floor(i / W);
+          const edges = [...list].sort((a, b) => caveOrder(a) - caveOrder(b));
+          for (const i of edges) {
+            const tx = i % W;
+            const ty = Math.floor(i / W);
+            const sx = (tx - ty) * HALF_W;
+            const sy = (tx + ty + 1) * HALF_H;
+            const variation = seeded(i * 278371 + zoneSeed);
+            if (tx + 1 < W && isVoid(z.ground[i + 1]!)) drawTangTienCliff(g, sx, sy, 1, variation);
+            if (ty + 1 < H && isVoid(z.ground[i + W]!)) drawTangTienCliff(g, sx, sy, -1, variation);
+          }
+        }
         for (const i of list) {
           const tx = i % W;
           const ty = Math.floor(i / W);
           const gr = z.ground[i]!;
-          const tile = this.tex.groundTile(gr, (tx * 7 + ty * 13 + zoneSeed) % 4);
+          const tile = cavern ? tangTienTile(gr, (tx * 23 + ty * 17 + zoneSeed) % 8)
+            : this.tex.groundTile(gr, (tx * 7 + ty * 13 + zoneSeed) % 4);
           if (!tile) continue;
           const sx = (tx - ty) * HALF_W;
           const sy = (tx + ty + 1) * HALF_H;
@@ -122,8 +143,8 @@ export class ZoneRenderer {
           if ((gr === GROUND.grass || gr === GROUND.grassDark || gr === GROUND.dirt) && rnd() < 0.18) decal(g, sx + (rnd() - 0.5) * 30, sy + (rnd() - 0.5) * 10, gr === GROUND.dirt ? 0 : 1, rnd);
           const right = tx + 1 < W ? z.ground[i + 1]! : OUTSIDE;
           const left = ty + 1 < H ? z.ground[i + W]! : OUTSIDE;
-          if (isVoid(right)) drawCliff(g, sx, sy, 'right', CLIFF);
-          if (isVoid(left)) drawCliff(g, sx, sy, 'left', CLIFF);
+          if (!cavern && isVoid(right)) drawCliff(g, sx, sy, 'right', cliffDepth);
+          if (!cavern && isVoid(left)) drawCliff(g, sx, sy, 'left', cliffDepth);
           if (gr !== GROUND.shallow && gr !== GROUND.wood && right === GROUND.water) drawBank(g, sx, sy, 'right');
           if (gr !== GROUND.shallow && gr !== GROUND.wood && left === GROUND.water) drawBank(g, sx, sy, 'left');
         }
@@ -147,14 +168,18 @@ export class ZoneRenderer {
         img.setScale(height / img.height);
         this.tribulation?.addPillarLight(p.x, p.y, height * 0.77);
       } else {
-        const t = this.tex.prop(p.kind, p.variant ?? 0);
+        const variant = this.zone.id === 'tangTien' && p.kind === 'arch' ? 2 : (p.variant ?? 0);
+        const t = this.tex.prop(p.kind, variant);
         img = this.scene.add.image(s.x, s.y, t.key).setOrigin(t.ox, t.oy).setScale(ART_SCALE * (p.scale ?? 1));
       }
       if (p.flip && p.kind !== 'gate' && p.kind !== 'arch') img.setFlipX(true);
       img.setDepth(depthOf(p.x, p.y));
       this.props.push({ img, x: p.x, y: p.y, occluding: OCCLUDING_PROPS.has(p.kind) });
       const l = LIGHTS[p.kind];
-      if (l) this.lights.push({ x: p.x, y: p.y, z: l.z, color: l.color, radius: l.radius * (p.scale ?? 1) });
+      if (l) {
+        const color = p.kind === 'brazier' && p.variant === 1 ? 0xffa059 : l.color;
+        this.lights.push({ x: p.x, y: p.y, z: l.z, color, radius: l.radius * (p.scale ?? 1) });
+      }
     }
   }
 
@@ -218,7 +243,10 @@ export class ZoneRenderer {
     this.tribulation?.destroy();
     for (const i of this.ground) i.destroy();
     for (const p of this.props) p.img.destroy();
-    for (const d of this.decor) d.destroy();
+    for (const d of this.decor) {
+      this.scene.tweens.killTweensOf(d);
+      d.destroy();
+    }
     for (const k of this.groundKeys) this.tex.remove(k);
   }
 }

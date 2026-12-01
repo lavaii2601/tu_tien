@@ -116,6 +116,8 @@ export class SkillExecutor {
             if (b.visual === 'vines') this.vines(p.x, p.y, b.radius);
             if (b.visual === 'frostNova') w.fx.glowAt(p.x, p.y, 0.3, 0xbfeaff, b.radius * 1.6, 420);
             if (b.visual === 'bellRing') w.fx.ring(p.x, p.y, b.radius * 1.3, 0xffe08a, 520);
+            if (b.visual === 'runeBurst') w.fx.glowAt(p.x, p.y, 0.3, 0x86f2e4, b.radius * 1.4, 380);
+            if (b.visual === 'flute') w.fx.ring(p.x, p.y, b.radius * 1.3, 0xb8e8f2, 520);
           };
           if (hits <= 1) one();
           else w.scripts.run((function* () { for (let i = 0; i < hits; i++) { one(); yield b.interval ?? 0.3; } })());
@@ -128,7 +130,7 @@ export class SkillExecutor {
         const p = b.atSelf ? { x: caster.x, y: caster.y } : this.clampPoint(caster, ax, ay, b.range);
         w.addHazard(new Hazard(w, {
           team, x: p.x, y: p.y, r: b.radius, duration: b.duration, tick: b.tick, hit,
-          visual: b.visual === 'pagoda' ? 'pagoda' : 'fire',
+          visual: b.visual === 'pagoda' ? 'pagoda' : b.visual === 'jadeArray' ? 'jade' : 'fire',
         }));
         break;
       }
@@ -158,10 +160,13 @@ export class SkillExecutor {
         break;
       }
       case 'summon': {
+        // Ngự Thú's spirit beasts reuse the flying-sword behaviour with a glowing spirit body.
+        const beast = b.visual === 'spiritBeast';
+        const summonTint = beast ? 0x9ddbec : 0xbfe8ff;
         for (let i = 0; i < b.count; i++) {
-          w.addSummon(new SwordSummon(w, caster, i, { duration: b.duration, strikeRange: b.strikeRange, interval: b.strikeInterval, hit, tint: 0xbfe8ff }));
+          w.addSummon(new SwordSummon(w, caster, i, { duration: b.duration, strikeRange: b.strikeRange, interval: b.strikeInterval, hit, tint: summonTint, texture: beast ? 'fx_glow' : undefined }));
         }
-        w.fx.ring(caster.x, caster.y, 1.6, 0xbfe8ff, 400);
+        w.fx.ring(caster.x, caster.y, 1.6, summonTint, 400);
         break;
       }
       case 'buff': {
@@ -179,7 +184,8 @@ export class SkillExecutor {
           })());
         }
         if (b.status) caster.statuses.apply(b.status, b.duration, b.power ?? 0);
-        const aura = b.visual === 'bloodAura' ? 0xff3a4a : b.visual === 'mirrorShield' ? 0xdfe8ff : 0xffd86a;
+        const aura = b.visual === 'bloodAura' ? 0xff3a4a : b.visual === 'mirrorShield' ? 0xdfe8ff
+          : b.visual === 'jadeBarrier' ? 0x86f2e4 : b.visual === 'beastSpirit' ? 0x9ddbec : 0xffd86a;
         w.fx.ring(caster.x, caster.y, 1.4, aura, 420);
         w.fx.glowAt(caster.x, caster.y, 1, aura, 2.2, 600);
         w.fx.burst(caster.x, caster.y, 1, aura, 20);

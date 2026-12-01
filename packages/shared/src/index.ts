@@ -24,6 +24,7 @@ export * from './data/statuses.js';
 export * from './data/items.js';
 export * from './data/skills.js';
 export * from './data/techniques.js';
+export * from './data/classes.js';
 export * from './data/monsters.js';
 export * from './data/npcs.js';
 export * from './data/quests.js';

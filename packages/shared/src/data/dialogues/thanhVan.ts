@@ -65,10 +65,11 @@ export const THANH_VAN_DIALOGUES: DialogueDef[] = [
       { id: 'free', t: 'Đệ tử mới à. Theo môn quy, được chọn một bộ công pháp nhập môn miễn phí. Chọn kỹ vào — học thì dễ, bỏ thì khó.' },
       {
         s: 'p', t: '…', c: [
-          { t: 'Thanh Vân Kiếm Quyết — Kiếm Tu · Kim/Phong', go: 'chosen', a: [A.learn('thanhVanKiemQuyet'), A.flag('sect.freeTech')] },
-          { t: 'Kim Cương Bất Hoại Thể — Thể Tu · Thổ/Kim', go: 'chosen', a: [A.learn('kimCuongThe'), A.flag('sect.freeTech')] },
-          { t: 'Liệt Hỏa Quyết — Pháp Tu · Hỏa', go: 'chosen', a: [A.learn('lietHoaQuyet'), A.flag('sect.freeTech')] },
-          { t: 'Huyền Băng Quyết — Pháp Tu · Băng/Thủy', go: 'chosen', a: [A.learn('huyenBangQuyet'), A.flag('sect.freeTech')] },
+          // A technique already learned (e.g. the class's starting one) is not offered again.
+          { t: 'Thanh Vân Kiếm Quyết — Kiếm Tu · Kim/Phong', if: [C.not(C.tech('thanhVanKiemQuyet'))], go: 'chosen', a: [A.learn('thanhVanKiemQuyet'), A.flag('sect.freeTech')] },
+          { t: 'Kim Cương Bất Hoại Thể — Thể Tu · Thổ/Kim', if: [C.not(C.tech('kimCuongThe'))], go: 'chosen', a: [A.learn('kimCuongThe'), A.flag('sect.freeTech')] },
+          { t: 'Liệt Hỏa Quyết — Pháp Tu · Hỏa', if: [C.not(C.tech('lietHoaQuyet'))], go: 'chosen', a: [A.learn('lietHoaQuyet'), A.flag('sect.freeTech')] },
+          { t: 'Huyền Băng Quyết — Pháp Tu · Băng/Thủy', if: [C.not(C.tech('huyenBangQuyet'))], go: 'chosen', a: [A.learn('huyenBangQuyet'), A.flag('sect.freeTech')] },
           { t: 'Để đệ tử suy nghĩ thêm.', go: 'end' },
         ],
       },

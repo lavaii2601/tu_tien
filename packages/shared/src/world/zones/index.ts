@@ -3,6 +3,7 @@ import type { ZoneData, ZoneDef } from '../types.js';
 import { doKiep } from './doKiep.js';
 
 export { TRIBULATION_RADIUS } from './doKiep.js';
+export { TANG_TIEN_CHAMBERS, tangTienChamberAt } from './tangTien.js';
 import { hacPhong } from './hacPhong.js';
 import { tangTien } from './tangTien.js';
 import { thanhHa } from './thanhHa.js';

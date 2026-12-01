@@ -3,11 +3,14 @@ import {
   SPIRIT_ROOTS, STAT_INFO, STAGE_NAMES, favorTier, formatStat, getItem, getQuest, getShop, getSkill, levelOf, realmIndex,
   type Action, type ClassAppearanceId, type CodexCategory, type StatKey,
 } from '@tmvd/shared';
-import { activeClassAppearance, CLASS_ART, mainClassAppearance } from '../art/classArt';
+import { activeClassAppearance, CLASS_ART } from '../art/classArt';
+import { drawnFigure } from '../art/lookPreview';
 import { iconUrl } from '../art/icons';
 import { CONTROLS_HELP, SKILL_KEY_LABELS } from '../config';
 import { formatTime } from '../core/util';
 import { SLOT_NAMES } from '../modules/equipment/EquipmentSystem';
+import { buildPlayerLook, HAIR_COLORS } from '../session/GameSession';
+import './appearance.css';
 import { bar, h, num } from './dom';
 import { Panel } from './Panel';
 import type { UIManager } from './UIManager';
@@ -198,7 +201,7 @@ export class InventoryPanel extends Panel {
 export class SkillPanel extends Panel {
   private picked: string | null = null;
   private appearanceOpen = false;
-  private previewClass: ClassAppearanceId | null = null;
+  private previewClass: ClassAppearanceId | 'custom' | null = null;
 
   constructor(ui: UIManager) {
     super(ui, 'Công Pháp · Kỹ Năng', '功', 'K', 720, { left: '20px', top: 'var(--skill-panel-top)' });
@@ -208,10 +211,22 @@ export class SkillPanel extends Panel {
   private renderClassGallery(body: HTMLElement): void {
     const s = this.ui.session!;
     const equipped = activeClassAppearance(s.state);
-    const selection = this.previewClass ?? equipped ?? mainClassAppearance(s.state.techniques.main);
-    const art = CLASS_ART[selection];
-    const override = s.state.character.classAppearance;
+    const selection = this.previewClass ?? (equipped ?? 'custom');
     const options = h('div', { class: 'class-options', role: 'group', 'aria-label': 'Chọn trường phái để xem thử' });
+    const customOption = h('button', {
+      class: 'class-option', type: 'button', 'aria-pressed': selection === 'custom' ? 'true' : 'false', 'data-class': 'custom',
+      onclick: () => {
+        this.previewClass = 'custom';
+        this.render();
+        this.body.querySelector<HTMLButtonElement>('[data-class="custom"]')?.focus({ preventScroll: true });
+      },
+    }, h('span', { class: 'class-option-custom', 'aria-hidden': 'true' }, '✎'), h('span', null, 'Tùy chỉnh'));
+    if (selection === 'custom') {
+      this.renderCustomLook(body, equipped === null, options, customOption);
+      return;
+    }
+    const art = CLASS_ART[selection];
+    const override = s.state.character.look === 'custom' ? undefined : s.state.character.classAppearance;
     for (const id of CLASS_APPEARANCE_IDS) {
       const option = CLASS_ART[id];
       options.append(h('button', {
@@ -224,17 +239,19 @@ export class SkillPanel extends Panel {
         },
       }, h('img', { src: option.portrait, alt: '' }), h('span', null, option.name)));
     }
+    options.append(customOption);
+    const followsTechnique = equipped !== null && !override;
     body.append(
       h('div', { class: 'class-preview', style: { borderColor: art.accent } },
         h('div', { class: 'class-preview-art', style: { backgroundImage: `url("${art.atlas}")` }, 'aria-hidden': 'true' }),
         h('div', { class: 'class-preview-copy' },
           h('h3', { style: { color: art.accent } }, art.name),
           h('p', null, art.detail),
-          h('p', { class: 'muted' }, equipped ? `Đang dùng: ${CLASS_ART[equipped].name}${override ? '' : ' · Theo chủ tu'}` : 'Đang dùng ngoại hình tùy chỉnh lúc tạo nhân vật.'))),
+          h('p', { class: 'muted' }, equipped ? `Đang dùng: ${CLASS_ART[equipped].name}${override ? '' : ' · Theo chủ tu'}` : 'Đang dùng ngoại hình tùy chỉnh.'))),
       options,
       h('p', { class: 'class-note muted' }, 'Ngoại hình minh họa dùng mẫu nam tóc đen. Áp dụng chỉ đổi hình ảnh và hiệu ứng tư thế.'),
       h('div', { class: 'class-actions' },
-        h('button', { class: 'btn', type: 'button', disabled: !override, onclick: () => {
+        h('button', { class: 'btn', type: 'button', disabled: followsTechnique, onclick: () => {
           s.setClassAppearance();
           this.previewClass = null;
           this.render();
@@ -243,6 +260,51 @@ export class SkillPanel extends Panel {
           s.setClassAppearance(selection);
           this.render();
         } }, override === selection ? 'Đã áp dụng' : 'Áp dụng ngoại hình')));
+  }
+
+  private customGender: 'nam' | 'nu' | null = null;
+  private customHair: number | null = null;
+
+  /** "Tùy chỉnh": drawn look with editable gender and hair colour, previewed with the current robe & weapon. */
+  private renderCustomLook(body: HTMLElement, inUse: boolean, options: HTMLElement, customOption: HTMLElement): void {
+    const s = this.ui.session!;
+    const c = s.state.character;
+    const gender = this.customGender ?? c.gender;
+    const hair = this.customHair ?? c.hairColor;
+    for (const id of CLASS_APPEARANCE_IDS) {
+      const option = CLASS_ART[id];
+      options.append(h('button', {
+        class: 'class-option', type: 'button', 'aria-pressed': 'false', 'data-class': id,
+        onclick: () => { this.previewClass = id; this.render(); },
+      }, h('img', { src: option.portrait, alt: '' }), h('span', null, option.name)));
+    }
+    options.append(customOption);
+    const look = buildPlayerLook(gender, hair, s.equipment.robeColors(), s.equipment.weaponKind());
+    const unchanged = inUse && gender === c.gender && hair === c.hairColor;
+    body.append(
+      h('div', { class: 'class-preview custom' },
+        h('div', { class: 'class-preview-figure' }, drawnFigure(look, 1.6)),
+        h('div', { class: 'class-preview-copy' },
+          h('h3', null, 'Tùy chỉnh'),
+          h('div', { class: 'choice-row', role: 'group', 'aria-label': 'Giới tính' }, (['nam', 'nu'] as const).map((g) => h('button', {
+            type: 'button', class: `opt${g === gender ? ' on' : ''}`, 'aria-pressed': String(g === gender),
+            onclick: () => { this.customGender = g; this.render(); },
+          }, g === 'nam' ? 'Nam' : 'Nữ'))),
+          h('div', { class: 'choice-row', role: 'group', 'aria-label': 'Màu tóc', style: { marginTop: '8px' } }, HAIR_COLORS.map((color, i) => h('button', {
+            type: 'button', class: `swatch${i === hair ? ' on' : ''}`, style: { background: color, padding: '0' },
+            'aria-label': `Màu tóc ${i + 1}`, 'aria-pressed': String(i === hair),
+            onclick: () => { this.customHair = i; this.render(); },
+          }))),
+          h('p', { class: 'muted' }, inUse ? 'Đang dùng ngoại hình tùy chỉnh.' : 'Xem thử — chưa áp dụng.'))),
+      options,
+      h('p', { class: 'class-note muted' }, 'Giới tính cũng quyết định cách NPC xưng hô với ngươi. Y phục và binh khí theo trang bị đang mặc.'),
+      h('div', { class: 'class-actions' },
+        h('button', { class: 'btn jade', type: 'button', disabled: unchanged, onclick: () => {
+          s.setCustomLook(gender, hair);
+          this.customGender = null;
+          this.customHair = null;
+          this.render();
+        } }, unchanged ? 'Đã áp dụng' : 'Áp dụng ngoại hình')));
   }
 
   render(): void {
@@ -452,40 +514,24 @@ export class MenuPanel extends Panel {
     if (this.view === 'account') {
       if (api.loggedIn) {
         body.append(h('p', null, 'Đã đăng nhập: ', h('b', { class: 'gold' }, api.user?.username ?? '')),
-          h('p', { class: 'muted', style: { fontSize: '12px' } }, s.cloud ? 'Nhân vật này đã liên kết lưu đám mây.' : 'Nhân vật chưa có bản lưu đám mây — bấm "Lưu game" để tạo.'),
+          h('p', { class: 'muted', style: { fontSize: '12px' } }, 'Nhân vật được lưu trên máy chủ (và một bản dự phòng trên máy này).'),
           h('div', { style: { display: 'flex', gap: '8px' } },
-            h('button', { class: 'btn jade', onclick: () => void this.save() }, 'Lưu lên đám mây'),
-            h('button', { class: 'btn', onclick: () => { api.logout(); this.render(); } }, 'Đăng xuất')));
+            h('button', { class: 'btn jade', disabled: this.busy, onclick: () => void this.save() }, 'Lưu ngay'),
+            h('button', { class: 'btn', disabled: this.busy, onclick: () => void this.logout() }, 'Lưu & đăng xuất')));
       } else {
-        const u = h('input', { class: 'field', placeholder: 'Tên đăng nhập (3–24 ký tự)', maxlength: '24' }) as HTMLInputElement;
-        const p = h('input', { class: 'field', type: 'password', placeholder: 'Mật khẩu (≥ 6 ký tự)' }) as HTMLInputElement;
-        const go = async (register: boolean) => {
-          this.busy = true;
-          try {
-            if (register) await api.register(u.value.trim(), p.value);
-            else await api.login(u.value.trim(), p.value);
-            this.msg = 'Đăng nhập thành công. Bản lưu sẽ được đồng bộ lên đám mây.';
-            await w.saveGame();
-          } catch (e) {
-            this.msg = e instanceof Error ? e.message : String(e);
-          }
-          this.busy = false;
-          this.render();
-        };
-        body.append(h('div', { class: 'form-row' }, u), h('div', { class: 'form-row' }, p),
-          h('div', { style: { display: 'flex', gap: '8px' } },
-            h('button', { class: 'btn jade', disabled: this.busy, onclick: () => void go(false) }, 'Đăng nhập'),
-            h('button', { class: 'btn', disabled: this.busy, onclick: () => void go(true) }, 'Đăng ký')),
-          h('p', { class: 'muted', style: { fontSize: '12px' } }, 'Tài khoản dùng để lưu nhân vật lên máy chủ. Không đăng nhập vẫn chơi và lưu trên trình duyệt này bình thường.'));
+        // The session ended mid-game (expired or banned): keep playing on the local backup.
+        body.append(h('p', { class: 'err' }, 'Phiên đăng nhập đã kết thúc.'),
+          h('p', { class: 'muted', style: { fontSize: '12px' } }, 'Tiến trình vẫn được lưu dự phòng trên máy này. Về màn hình chính và đăng nhập lại — bản mới nhất sẽ tự được đưa lên máy chủ.'),
+          h('button', { class: 'btn jade', onclick: () => { this.ui.closeAll(); w.quitToTitle(); } }, 'Về màn hình đăng nhập'));
       }
-      body.append(h('div', { class: this.msg.includes('thành công') ? 'ok' : 'err' }, this.msg),
+      body.append(h('div', { class: this.msg.startsWith('Đã') ? 'ok' : 'err' }, this.msg),
         h('button', { class: 'btn', style: { marginTop: '8px' }, onclick: () => { this.view = 'main'; this.msg = ''; this.render(); } }, '← Trở lại'));
       return;
     }
     body.append(h('div', { class: 'title-menu', style: { width: '100%' } },
       h('button', { class: 'btn', onclick: () => this.ui.closeAll() }, 'Tiếp tục'),
       h('button', { class: 'btn jade', onclick: () => void this.save() }, 'Lưu game'),
-      h('button', { class: 'btn', onclick: () => { this.view = 'account'; this.render(); } }, api.loggedIn ? `Tài khoản: ${api.user?.username}` : 'Tài khoản & lưu đám mây'),
+      h('button', { class: 'btn', onclick: () => { this.view = 'account'; this.render(); } }, api.loggedIn ? `Tài khoản: ${api.user?.username}` : 'Tài khoản (cần đăng nhập lại)'),
       h('button', { class: 'btn', onclick: () => { this.view = 'keys'; this.render(); } }, 'Phím điều khiển'),
       h('button', { class: 'btn', onclick: () => { this.ui.closeAll(); w.quitToTitle(); } }, 'Lưu & về màn hình chính')),
       h('div', { class: this.msg.startsWith('Đã') ? 'ok' : 'err', style: { marginTop: '10px' } }, this.msg));
@@ -500,8 +546,30 @@ export class MenuPanel extends Panel {
     });
     await w.saveGame();
     off();
-    if (!this.msg.startsWith('Lỗi')) this.msg = `Đã lưu${this.ui.session!.saves.api.loggedIn ? ' (máy + đám mây)' : ' vào trình duyệt'}.`;
+    if (!this.msg.startsWith('Lỗi')) this.msg = this.ui.session!.saves.api.loggedIn ? 'Đã lưu lên máy chủ.' : 'Đã lưu dự phòng trên máy này (chưa đăng nhập).';
     this.render();
+  }
+
+  /** Save to the server first, then end the session and return to the login screen. */
+  private async logout(): Promise<void> {
+    const w = this.ui.world!;
+    const s = this.ui.session!;
+    this.busy = true;
+    this.msg = 'Đang lưu…';
+    this.render();
+    let failed = '';
+    const off = s.bus.on('save:done', (e) => { if (!e.ok && e.where === 'cloud') failed = e.message ?? 'lỗi'; });
+    await w.saveGame();
+    off();
+    this.busy = false;
+    if (failed) {
+      this.msg = `Lỗi lưu lên máy chủ: ${failed}. Chưa đăng xuất để tránh mất tiến trình.`;
+      this.render();
+      return;
+    }
+    s.saves.api.logout();
+    this.ui.closeAll();
+    w.quitToTitle();
   }
 }
 

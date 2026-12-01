@@ -27,7 +27,9 @@ npm run dev
 - Quản trị: http://localhost:5173/admin/ (xem mục [Quản trị](#quản-trị))
 - API: http://localhost:3000/api/health
 
-Không cần cơ sở dữ liệu để chạy thử: khi `DATABASE_URL` để trống, server lưu tài khoản/nhân vật vào file JSON trong `apps/server/.data/`. Chỉ cần client: `npm run dev:client` — game vẫn chơi được và lưu vào trình duyệt.
+Không cần cơ sở dữ liệu để chạy thử: khi `DATABASE_URL` để trống, server lưu tài khoản/nhân vật vào file JSON trong `apps/server/.data/`. **Game bắt buộc đăng nhập** nên luôn cần server chạy cùng (`npm run dev`).
+
+Vào game: **Đăng nhập / Đăng ký → Chọn nhân vật → Tạo nhân vật** (3 bước: chọn 1 trong 8 trường phái — xem hình minh họa ở 14 tư thế, công pháp và kỹ năng khởi đầu → chọn hình trường phái hoặc *Tùy chỉnh* giới tính, màu tóc → đặt đạo hiệu). Mỗi tài khoản tối đa 5 nhân vật. Ngoại hình đổi lại được trong game ở phím **K → Ngoại hình trường phái**. Hành trình cũ chỉ lưu trên trình duyệt (từ trước khi bắt buộc đăng nhập) hiện ở danh sách nhân vật với nút *Đưa lên tài khoản*.
 
 Thêm `?debug` vào URL để mở `window.__tmvd = { app, game }` khi kiểm thử.
 
@@ -36,7 +38,7 @@ Thêm `?debug` vào URL để mở `window.__tmvd = { app, game }` khi kiểm th
 | Lệnh | Việc |
 |---|---|
 | `npm run dev` | Build `shared`, chạy shared (watch) + server + client |
-| `npm run dev:client` | Chỉ client (chơi offline, lưu LocalStorage) |
+| `npm run dev:client` | Chỉ client (cần server đang chạy ở cổng 3000 để đăng nhập) |
 | `npm run build` | Build shared → client → server |
 | `npm start` | Chạy server production, phục vụ luôn client đã build |
 | `npm run typecheck` | Kiểm tra kiểu cả 3 package |

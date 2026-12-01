@@ -62,6 +62,23 @@ Mỗi khu vực có ngày/đêm (một số quái, NPC, nhiệm vụ chỉ xuấ
 
 Thiện cảm với 8 thế lực (Thanh Hà, Thanh Vân, Vọng Nguyệt, Hắc Phong Trại, Yêu Tộc, Thiên Cơ Các, Dược Vương, Huyết Ma) ảnh hưởng giá (0.3%/điểm, giá trong khoảng 70%–140%) và mở hội thoại. Danh hiệu tính từ tổ hợp các trục: *Vô Danh Tán Nhân, Thiếu Hiệp, Chính Đạo Hiệp Khách, Tà Khách, Hắc Đạo Kiêu Hùng, Bán Chính Bán Tà, Ma Đạo Tân Tú, Sát Tinh*.
 
+## Trường phái (chọn khi tạo nhân vật)
+
+Mỗi phái tặng **công pháp khởi đầu** (tầng 1, kỹ năng đầu gắn sẵn ô Q) và hình minh họa riêng (14 tư thế). Người chơi có thể dùng hình phái hoặc **Tùy chỉnh** (nam/nữ + 8 màu tóc); đổi lại trong game ở phím K. Giới tính quyết định cách NPC xưng hô.
+
+| Phái | Công pháp khởi đầu | Lối chơi | Độ khó |
+|---|---|---|---|
+| Kiếm Tu | Thanh Vân Kiếm Quyết | Cận chiến, phi kiếm, cơ động | Vừa |
+| Pháp Tu | Huyền Băng Quyết | Tầm xa, làm chậm / đóng băng | Vừa |
+| Thể Tu | Kim Cương Bất Hoại Thể | Cận chiến, chống chịu, hộ thuẫn | Dễ |
+| Y Tu | Thanh Mộc Trường Sinh Quyết | Hồi phục, trói chân | Vừa |
+| Trận Tu | Cửu Cung Trận Quyết *(mới)* | Kết giới làm chậm, phù trận nổ liên hoàn | Khó |
+| Ngự Thú | Vạn Linh Ngự Thú Quyết *(mới)* | Triệu hồi linh thú, sóng âm đẩy lùi | Vừa |
+| Ma Tu | Huyết Sát Ma Công | Hút máu, liều lĩnh — khởi đầu 15 Ma Khí, 5 Hắc Đạo | Khó |
+| Lôi Tu | Lôi Đình Quyết | Bộc phát, sét lan, chí mạng | Khó |
+
+Khi nhập Thanh Vân Tông, danh sách công pháp miễn phí ẩn công pháp người chơi đã có, nên phái trùng (Kiếm Tu, Thể Tu, Pháp Tu) vẫn được chọn một công pháp khác.
+
 ## Linh căn
 
 | Linh căn | Tu luyện | Hướng build |

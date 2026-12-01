@@ -84,3 +84,32 @@ describe('conditions & actions helpers', () => {
     expect(A.item('hoiKhiDan', 2)).toEqual({ type: 'giveItem', id: 'hoiKhiDan', qty: 2 });
   });
 });
+
+describe('character classes', () => {
+  it('every class creates a valid save with its starting technique slotted', async () => {
+    const { CLASS_LIST, TECHNIQUES, SKILLS, newCharacter } = await import('./index.js');
+    expect(CLASS_LIST).toHaveLength(8);
+    for (const cls of CLASS_LIST) {
+      const save = newCharacter({ name: 'Thử', classId: cls.id, look: 'class', gender: 'nam', hairColor: 0 });
+      const tech = TECHNIQUES[cls.technique];
+      expect(tech, cls.id).toBeDefined();
+      expect(save.techniques.main).toBe(cls.technique);
+      expect(save.techniques.learned[cls.technique]).toBe(1);
+      expect(save.skillSlots[0] && SKILLS[save.skillSlots[0]]).toBeTruthy();
+      expect(save.character.classId).toBe(cls.id);
+      expect(save.character.classAppearance).toBe(cls.id);
+      expect(parseSave(JSON.parse(JSON.stringify(save))).ok).toBe(true);
+    }
+  });
+
+  it('custom look keeps gender/hair and no class illustration; Ma Tu starts with Ma Khí', async () => {
+    const { newCharacter } = await import('./index.js');
+    const custom = newCharacter({ name: 'Nữ Hiệp', classId: 'yTu', look: 'custom', gender: 'nu', hairColor: 4 });
+    expect(custom.character.look).toBe('custom');
+    expect(custom.character.classAppearance).toBeUndefined();
+    expect(custom.character.gender).toBe('nu');
+    const ma = newCharacter({ name: 'Huyết', classId: 'maTu', look: 'class', gender: 'nam', hairColor: 0 });
+    expect(ma.daoTam.maKhi).toBe(15);
+    expect(ma.daoTam.hacDao).toBe(5);
+  });
+});

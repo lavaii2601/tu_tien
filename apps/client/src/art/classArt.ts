@@ -56,10 +56,18 @@ export function mainClassAppearance(technique: string | null): ClassAppearanceId
   return SCHOOL_APPEARANCE.get(school ?? '') ?? 'kiemTu';
 }
 
+export type AppearanceFields = Pick<SaveData['character'], 'gender' | 'hairColor' | 'classAppearance' | 'look'> & { mainTechnique: string | null };
+
+/** Class illustration to show, or null for the drawn (custom) look. Works from a save or a save summary. */
+export function resolveClassAppearance(a: AppearanceFields): ClassAppearanceId | null {
+  if (a.look === 'custom') return null;
+  if (a.classAppearance) return a.classAppearance;
+  return a.gender === 'nam' && a.hairColor === 0 ? mainClassAppearance(a.mainTechnique) : null;
+}
+
 export function activeClassAppearance(save: SaveData): ClassAppearanceId | null {
-  const { gender, hairColor, classAppearance } = save.character;
-  if (classAppearance) return classAppearance;
-  return gender === 'nam' && hairColor === 0 ? mainClassAppearance(save.techniques.main) : null;
+  const { gender, hairColor, classAppearance, look } = save.character;
+  return resolveClassAppearance({ gender, hairColor, classAppearance, look, mainTechnique: save.techniques.main });
 }
 
 export function classPortrait(id: ClassAppearanceId, mood: PortraitMood = 'neutral'): string {
