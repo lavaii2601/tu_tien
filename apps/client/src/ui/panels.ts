@@ -249,7 +249,7 @@ export class SkillPanel extends Panel {
           h('p', null, art.detail),
           h('p', { class: 'muted' }, equipped ? `Đang dùng: ${CLASS_ART[equipped].name}${override ? '' : ' · Theo chủ tu'}` : 'Đang dùng ngoại hình tùy chỉnh.'))),
       options,
-      h('p', { class: 'class-note muted' }, 'Ngoại hình minh họa dùng mẫu nam tóc đen. Áp dụng chỉ đổi hình ảnh và hiệu ứng tư thế.'),
+      h('p', { class: 'class-note muted' }, 'Ngoại hình này sẽ dùng bộ công pháp và kỹ năng bạn đã trang bị.'),
       h('div', { class: 'class-actions' },
         h('button', { class: 'btn', type: 'button', disabled: followsTechnique, onclick: () => {
           s.setClassAppearance();
