@@ -83,6 +83,7 @@ export class WorldScene extends Phaser.Scene implements WorldApi {
   private readonly insideTriggers = new Set<string>();
   private tribReturn: { zone: string; x: number; y: number } | null = null;
   private userZoom = 1;
+  private arenaOverview = false;
   private deathShown = false;
   private readonly resizeCamera = () => this.applyZoom();
 
@@ -183,6 +184,7 @@ export class WorldScene extends Phaser.Scene implements WorldApi {
     for (const t of z.triggers) if (pointInRect(safe.x, safe.y, t.x, t.y, t.w, t.h)) this.insideTriggers.add(t.id);
     const cam = this.cameras.main;
     cam.startFollow(this.player.view, true, 0.12, 0.12, 0, 26);
+    this.arenaOverview = false;
     this.applyZoom();
     if (!this.session.state.codex.includes(`zone.${id}`)) this.session.codex.unlock(`zone.${id}`, true);
     this.session.bus.emit('zone:entered', { zone: id });
@@ -249,8 +251,22 @@ export class WorldScene extends Phaser.Scene implements WorldApi {
   }
 
   private applyZoom(): void {
-    const base = Phaser.Math.Clamp(window.innerHeight / 820, 0.85, 1.6);
-    this.cameras.main.setZoom(base * this.userZoom);
+    const cam = this.cameras.main;
+    const center = this.zone.id === 'doKiep' ? this.zone.points.center : undefined;
+    const base = Phaser.Math.Clamp(cam.height / 820, 0.85, 1.6);
+    if (center && cam.width >= 900 && cam.height >= 620 && this.userZoom <= 1) {
+      const arena = toScreen(center.x, center.y);
+      const fit = Math.min(base, (cam.width - 104) / 860, (cam.height - 142) / 790);
+      cam.stopFollow();
+      cam.setZoom(fit * this.userZoom).centerOn(arena.x, arena.y + 59);
+      this.arenaOverview = true;
+      return;
+    }
+    cam.setZoom(base * this.userZoom);
+    if (this.arenaOverview) {
+      cam.startFollow(this.player.view, true, 0.12, 0.12, 0, 26);
+      this.arenaOverview = false;
+    }
   }
 
   zoomBy(d: number): void {

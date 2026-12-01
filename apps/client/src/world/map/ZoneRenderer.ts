@@ -3,8 +3,10 @@ import Phaser from 'phaser';
 import { makeCanvas, seeded } from '../../art/canvas';
 import { ART_SCALE, type TextureFactory } from '../../art/TextureFactory';
 import { OUTSIDE, TILE_CH, TILE_CW, decal, drawBank, drawCliff, groundPriority, isVoid } from '../../art/tiles';
+import { TRIBULATION_ART } from '../../art/tribulation';
 import { HALF_H, HALF_W } from '../../config';
 import { depthOf, toScreen } from '../../core/iso';
+import { TribulationStage } from './TribulationStage';
 
 const CELL = 512;
 const CLIFF = 46;
@@ -50,11 +52,15 @@ export class ZoneRenderer {
   private readonly groundKeys: string[] = [];
   private readonly props: PropView[] = [];
   private readonly decor: Phaser.GameObjects.GameObject[] = [];
+  private readonly tribulation: TribulationStage | null;
   readonly lights: LightSource[] = [];
   private occlusionTimer = 0;
 
   constructor(private readonly scene: Phaser.Scene, private readonly tex: TextureFactory, private readonly zone: ZoneData) {
-    this.bakeGround();
+    this.tribulation = zone.id === 'doKiep' && scene.textures.exists(TRIBULATION_ART.platform.key)
+      ? new TribulationStage(scene, tex, zone, GROUND_DEPTH, GROUND_FX_DEPTH)
+      : null;
+    if (!this.tribulation) this.bakeGround();
     this.placeProps();
     this.addAmbientDecor();
   }
@@ -132,15 +138,28 @@ export class ZoneRenderer {
 
   private placeProps(): void {
     for (const p of this.zone.props) {
-      const t = this.tex.prop(p.kind, p.variant ?? 0);
       const s = toScreen(p.x, p.y);
-      const img = this.scene.add.image(s.x, s.y, t.key).setOrigin(t.ox, t.oy).setScale(ART_SCALE * (p.scale ?? 1));
+      const stormPillar = this.tribulation && p.kind === 'ruinPillar' && this.scene.textures.exists(TRIBULATION_ART.pillar.key);
+      let img: Phaser.GameObjects.Image;
+      if (stormPillar) {
+        const height = 159 * (p.scale ?? 1);
+        img = this.scene.add.image(s.x, s.y, TRIBULATION_ART.pillar.key).setOrigin(0.5, 0.99);
+        img.setScale(height / img.height);
+        this.tribulation?.addPillarLight(p.x, p.y, height * 0.77);
+      } else {
+        const t = this.tex.prop(p.kind, p.variant ?? 0);
+        img = this.scene.add.image(s.x, s.y, t.key).setOrigin(t.ox, t.oy).setScale(ART_SCALE * (p.scale ?? 1));
+      }
       if (p.flip && p.kind !== 'gate' && p.kind !== 'arch') img.setFlipX(true);
       img.setDepth(depthOf(p.x, p.y));
       this.props.push({ img, x: p.x, y: p.y, occluding: OCCLUDING_PROPS.has(p.kind) });
       const l = LIGHTS[p.kind];
       if (l) this.lights.push({ x: p.x, y: p.y, z: l.z, color: l.color, radius: l.radius * (p.scale ?? 1) });
     }
+  }
+
+  setTribulationCharge(amount: number, color?: number): void {
+    this.tribulation?.setCharge(amount, color);
   }
 
   private addAmbientDecor(): void {
@@ -196,6 +215,7 @@ export class ZoneRenderer {
   }
 
   destroy(): void {
+    this.tribulation?.destroy();
     for (const i of this.ground) i.destroy();
     for (const p of this.props) p.img.destroy();
     for (const d of this.decor) d.destroy();

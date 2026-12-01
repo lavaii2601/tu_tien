@@ -4,6 +4,7 @@ import { portraitUrl } from '../art/portrait';
 import { activeClassAppearance, CLASS_ART, classPortrait, type PortraitMood } from '../art/classArt';
 import { isVoid } from '../art/tiles';
 import { SKILL_KEY_LABELS } from '../config';
+import type { MinimapData } from '../world/WorldApi';
 import { clear, h } from './dom';
 import type { UIManager } from './UIManager';
 
@@ -260,20 +261,20 @@ export class Hud {
       (this.channelEl.querySelector('i') as HTMLElement).style.transform = `scaleX(${v.channel})`;
     } else this.channelEl.style.display = 'none';
     this.updateSkillbar();
+    const map = w.minimap();
     this.trackerTimer -= dt;
-    if (this.trackerTimer <= 0) {
+    if (this.trackerTimer <= 0 || this.miniZone !== map.zoneId) {
       this.trackerTimer = 1;
       this.buildTracker();
+      this.el.dataset.zone = map.zoneId;
       this.zoneLabel.innerHTML = '';
-      this.zoneLabel.append(h('b', null, w.minimap().zoneId ? this.ui.zoneName() : ''));
-      this.clock.textContent = `${w.timeLabel()} · ${s.isNight ? 'Đêm' : 'Ngày'}`;
+      this.zoneLabel.append(h('b', null, map.zoneId ? this.ui.zoneName() : ''));
+      this.clock.textContent = map.zoneId === 'doKiep' ? 'Trúc Cơ Chi Kiếp' : `${w.timeLabel()} · ${s.isNight ? 'Đêm' : 'Ngày'}`;
     }
-    this.drawMinimap();
+    this.drawMinimap(map);
   }
 
-  private drawMinimap(): void {
-    const w = this.ui.world!;
-    const m = w.minimap();
+  private drawMinimap(m: MinimapData): void {
     const K = 3;
     if (m.zoneId !== this.miniZone) {
       this.miniZone = m.zoneId;
@@ -288,7 +289,11 @@ export class Hud {
           const gr = m.ground[y * m.width + x]!;
           if (isVoid(gr) && gr !== GROUND.cloud) continue;
           const blocked = m.blocked[y * m.width + x];
-          g.fillStyle = blocked && gr !== GROUND.water && gr !== GROUND.cloud ? '#1e1a14' : GROUND_COLOR[gr] ?? '#444';
+          if (m.zoneId === 'doKiep') {
+            g.fillStyle = blocked ? '#493765' : gr === GROUND.plaza ? '#d1b383' : '#8273b1';
+          } else {
+            g.fillStyle = blocked && gr !== GROUND.water && gr !== GROUND.cloud ? '#1e1a14' : GROUND_COLOR[gr] ?? '#444';
+          }
           const sx = (x - y) * K + m.height * K + 4;
           const sy = ((x + y) * K) / 2 + 4;
           g.beginPath();
@@ -306,7 +311,7 @@ export class Hud {
     const W = this.mini.width;
     g.fillStyle = '#0b0a08';
     g.fillRect(0, 0, W, W);
-    const scale = 2.2;
+    const scale = m.zoneId === 'doKiep' ? 3.9 : 2.2;
     const toMini = (x: number, y: number) => ({ x: (x - y) * K + m.height * K + 4, y: ((x + y) * K) / 2 + 4 });
     const pc = toMini(m.px, m.py);
     g.save();

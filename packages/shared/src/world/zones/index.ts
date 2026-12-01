@@ -1,6 +1,8 @@
 import { ZoneBuilder } from '../builder.js';
 import type { ZoneData, ZoneDef } from '../types.js';
 import { doKiep } from './doKiep.js';
+
+export { TRIBULATION_RADIUS } from './doKiep.js';
 import { hacPhong } from './hacPhong.js';
 import { tangTien } from './tangTien.js';
 import { thanhHa } from './thanhHa.js';

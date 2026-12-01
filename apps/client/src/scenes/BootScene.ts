@@ -2,6 +2,7 @@ import { validateGameData } from '@tmvd/shared';
 import Phaser from 'phaser';
 import { TextureFactory } from '../art/TextureFactory';
 import { CLASS_ART } from '../art/classArt';
+import { TRIBULATION_ART } from '../art/tribulation';
 
 /** Generates procedural textures, validates content in dev, then shows the title. */
 export class BootScene extends Phaser.Scene {
@@ -11,6 +12,7 @@ export class BootScene extends Phaser.Scene {
 
   preload(): void {
     for (const { texture, atlas } of Object.values(CLASS_ART)) this.load.image(texture, atlas);
+    for (const { key, url } of Object.values(TRIBULATION_ART)) this.load.image(key, url);
   }
 
   create(): void {

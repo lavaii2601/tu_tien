@@ -15,11 +15,12 @@ export function* tribulationRoutine(w: WorldScene): Routine {
   const p = w.player;
   const center = w.zone.points.center ?? { x: 13, y: 13 };
   s.bus.emit('ui:zoneTitle', { name: 'Trúc Cơ Chi Kiếp', subtitle: 'Thiên Kiếp giáng lâm — sống sót để Trúc Cơ' });
-  w.fx.formation(center.x, center.y, 3.2, 0xd0b0ff, 9999, 0.5, 0.2);
+  w.zoneView.setTribulationCharge(0.38);
   yield 2.5;
   const loiRoot = s.state.character.spiritRoot === 'loi';
   const pct = loiRoot ? 0.13 : 0.1;
   for (let wave = 0; wave < 3; wave++) {
+    w.zoneView.setTribulationCharge(0.5 + wave * 0.22);
     s.bus.emit('ui:tribulation', { open: true, text: `Lôi Kiếp · đạo thứ ${wave + 1}/3` });
     const n = 7 + wave * 3;
     for (let i = 0; i < n; i++) {
@@ -27,7 +28,7 @@ export function* tribulationRoutine(w: WorldScene): Routine {
       const a = Math.random() * Math.PI * 2;
       const d = Math.random() * 7.5;
       const pt = onPlayer ? { x: p.x, y: p.y } : { x: center.x + Math.cos(a) * d, y: center.y + Math.sin(a) * d };
-      w.telegraphs.circle(pt.x, pt.y, 1.4, 1.05 - wave * 0.12, 0xb08aff, () => {
+      w.telegraphs.circle(pt.x, pt.y, 1.4, 1.05 - wave * 0.12, 0xffaf92, () => {
         w.fx.skyBolt(pt.x, pt.y);
         w.combat.hitCircle('enemy', pt.x, pt.y, 1.4, { attacker: null, scaling: 0, element: 'loi', trueDamage: pct, percent: true, status: { id: 'stun', chance: 0.2, duration: 0.35 } });
         w.fx.shake(0.005, 140);
@@ -40,6 +41,7 @@ export function* tribulationRoutine(w: WorldScene): Routine {
   }
 
   s.bus.emit('ui:tribulation', { open: true, text: 'Tâm Ma' });
+  w.zoneView.setTribulationCharge(0.63, 0xb373df);
   const calm = s.inventory.has('thanhTamDan');
   if (calm) {
     s.inventory.remove('thanhTamDan');
@@ -59,6 +61,7 @@ export function* tribulationRoutine(w: WorldScene): Routine {
   if (!p.alive) return;
 
   s.bus.emit('ui:tribulation', { open: true, text: 'Vấn Tâm' });
+  w.zoneView.setTribulationCharge(0.3, 0xc4b6ff);
   yield 1.2;
   s.dialogue.start('ev_vanTam');
   yield () => !s.dialogue.active;
@@ -66,6 +69,7 @@ export function* tribulationRoutine(w: WorldScene): Routine {
   s.stats.invalidate();
 
   s.bus.emit('ui:tribulation', { open: true, text: 'Đạo lôi cuối cùng — giữ đủ khí huyết!' });
+  w.zoneView.setTribulationCharge(1, 0xffdf96);
   w.telegraphs.circle(p.x, p.y, 2.2, 2.4, 0xfff0a0);
   yield 2.4;
   w.fx.skyBolt(p.x, p.y, 0xfff0a0);
@@ -76,6 +80,7 @@ export function* tribulationRoutine(w: WorldScene): Routine {
   yield 1.2;
 
   s.bus.emit('ui:tribulation', { open: false });
+  w.zoneView.setTribulationCharge(0.7, 0xffdf96);
   s.cultivation.completeMajor('trucCo');
   s.setFlag('trib.active', false);
   w.fx.beam(p.x, p.y, 0xffe08a, 2800, 2.4);

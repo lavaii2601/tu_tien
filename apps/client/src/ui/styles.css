@@ -456,6 +456,9 @@ h3.sub { margin: 4px 0 8px; font-size: 13px; letter-spacing: 0.08em; color: var(
 .zone-title { top: 20%; }
 .zone-title h1 { color: #fff7df; text-shadow: 0 4px 22px rgba(0, 7, 18, 0.92), 0 0 36px rgba(111, 183, 235, 0.42); }
 .zone-title p { color: #f0d591; }
+.hud[data-zone='doKiep'] .tracker { display: none; }
+.hud[data-zone='doKiep'] .zone-title { top: 16%; }
+.hud[data-zone='doKiep'] .zone-title h1 { font-size: clamp(26px, 3.6vw, 46px); }
 .zone-title .rule { height: 2px; background: linear-gradient(90deg, transparent, #78bcea, var(--gold-2), #78bcea, transparent); }
 .hint { bottom: 112px; background: rgba(5, 17, 32, 0.88); border-color: rgba(241, 212, 136, 0.48); box-shadow: 0 8px 22px rgba(0, 5, 14, 0.35); }
 .menu-hint { left: 22px; bottom: 20px; color: #9fb2c2; }
