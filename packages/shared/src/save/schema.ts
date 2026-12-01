@@ -10,7 +10,9 @@ import { playerBaseStats } from '../rules/stats.js';
  */
 export const SAVE_VERSION = 2;
 
-export const CLASS_APPEARANCE_IDS = ['kiemTu', 'phapTu', 'theTu', 'yTu', 'tranTu', 'nguThu', 'maTu', 'loiTu'] as const;
+export const CLASS_IDS = ['kiemTu', 'phapTu', 'theTu', 'yTu', 'tranTu', 'nguThu', 'maTu', 'loiTu'] as const;
+export type ClassId = (typeof CLASS_IDS)[number];
+export const CLASS_APPEARANCE_IDS = [...CLASS_IDS, 'honLinh', 'hoLy'] as const;
 export type ClassAppearanceId = (typeof CLASS_APPEARANCE_IDS)[number];
 
 export const EQUIP_SLOTS = ['weapon', 'armor', 'head', 'boots', 'accessory', 'artifact'] as const;
@@ -40,7 +42,7 @@ export const SaveSchema = z.object({
     hairColor: z.number().int().min(0).max(7),
     classAppearance: z.enum(CLASS_APPEARANCE_IDS).optional(),
     /** School chosen at character creation (grants its starting technique). Absent on older saves. */
-    classId: z.enum(CLASS_APPEARANCE_IDS).optional(),
+    classId: z.enum(CLASS_IDS).optional(),
     /** 'custom' = drawn look from gender + hair colour; 'class' or absent = class illustration rules. */
     look: z.enum(['class', 'custom']).optional(),
     spiritRoot: z.enum(ROOT_IDS).nullable(),
@@ -115,7 +117,7 @@ export interface SaveSummary {
   playTime: number;
   updatedAt: number;
   /** School chosen at creation (absent for characters made before classes). */
-  classId?: ClassAppearanceId;
+  classId?: ClassId;
   /** What a character list needs to draw the right portrait (absent on older summaries). */
   appearance?: {
     gender: 'nam' | 'nu';

@@ -57,6 +57,17 @@ export interface PageQuery {
 
 export type NewAuditEntry = Omit<AuditEntry, 'id' | 'createdAt'>;
 
+/** Result of a live storage check (GET /api/health). */
+export interface StorageHealth {
+  ok: boolean;
+  /** Highest applied migration (PostgreSQL only). */
+  schemaVersion?: number;
+  /** `table.column` the code needs but the database lacks. */
+  missing?: string[];
+  /** Connection / query error, when the database could not be reached. */
+  error?: string;
+}
+
 export class UsernameTakenError extends Error {}
 
 /**
@@ -67,6 +78,7 @@ export interface Storage {
   readonly kind: 'postgres' | 'file';
   init(): Promise<void>;
   close(): Promise<void>;
+  health(): Promise<StorageHealth>;
 
   // --- accounts
   createAccount(username: string, passwordHash: string): Promise<AccountRecord>;

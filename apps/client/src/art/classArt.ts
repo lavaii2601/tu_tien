@@ -17,6 +17,10 @@ import maSprites from './assets/maTu-sprites.webp';
 import maPortrait from './assets/maTu-portrait.webp';
 import loiSprites from './assets/loiTu-sprites.webp';
 import loiPortrait from './assets/loiTu-portrait.webp';
+import ghostSprites from './assets/honLinh-sprites.webp';
+import ghostPortrait from './assets/honLinh-portrait.webp';
+import foxSprites from './assets/hoLy-sprites.webp';
+import foxPortrait from './assets/hoLy-portrait.webp';
 import { TECHNIQUES, type ClassAppearanceId, type SaveData } from '@tmvd/shared';
 
 export const CLASS_FRAME = { width: 240, height: 224, footY: 192, columns: 5 };
@@ -44,8 +48,10 @@ export const CLASS_ART: Record<ClassAppearanceId, ClassArt> = {
   yTu: { name: 'Y Tu', detail: 'Dược nang, lò đan và linh lực sen xanh.', accent: '#acf0bb', texture: 'player-yTu', atlas: ySprites, portrait: yPortrait },
   tranTu: { name: 'Trận Tu', detail: 'Trận kỳ, phù văn và kết giới ngọc lam.', accent: '#86f2e4', texture: 'player-tranTu', atlas: tranSprites, portrait: tranPortrait },
   nguThu: { name: 'Ngự Thú', detail: 'Linh tiêu, chuông triệu hồi và linh thú lam.', accent: '#9ddbec', texture: 'player-nguThu', atlas: nguSprites, portrait: nguPortrait },
-  maTu: { name: 'Ma Tu', detail: 'Song nhận, áo tím sẫm và ma ảnh đỏ.', accent: '#ed9dc3', texture: 'player-maTu', atlas: maSprites, portrait: maPortrait },
+  maTu: { name: 'Ma Tu', detail: 'Giáp đen viền vàng, sừng đỏ và huyết ảnh.', accent: '#ff8c9c', texture: 'player-maTu', atlas: maSprites, portrait: maPortrait },
   loiTu: { name: 'Lôi Tu', detail: 'Pháp y lam tím và lôi ấn sắc tử điện.', accent: '#cfabff', texture: 'player-loiTu', atlas: loiSprites, portrait: loiPortrait },
+  honLinh: { name: 'Hồn Linh', detail: 'Tóc bạch kim, pháp y tím và linh hỏa lơ lửng.', accent: '#d6c2ff', texture: 'player-honLinh', atlas: ghostSprites, portrait: ghostPortrait },
+  hoLy: { name: 'Hồ Ly', detail: 'Tai cáo, đuôi bạc và hồ hỏa tím.', accent: '#c5a9fd', texture: 'player-hoLy', atlas: foxSprites, portrait: foxPortrait },
 };
 
 const SCHOOL_APPEARANCE: ReadonlyMap<string, ClassAppearanceId> =

@@ -212,7 +212,7 @@ export class SkillPanel extends Panel {
     const s = this.ui.session!;
     const equipped = activeClassAppearance(s.state);
     const selection = this.previewClass ?? (equipped ?? 'custom');
-    const options = h('div', { class: 'class-options', role: 'group', 'aria-label': 'Chọn trường phái để xem thử' });
+    const options = h('div', { class: 'class-options', role: 'group', 'aria-label': 'Chọn ngoại hình để xem thử' });
     const customOption = h('button', {
       class: 'class-option', type: 'button', 'aria-pressed': selection === 'custom' ? 'true' : 'false', 'data-class': 'custom',
       onclick: () => {

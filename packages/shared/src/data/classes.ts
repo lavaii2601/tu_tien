@@ -1,4 +1,4 @@
-import { createNewSave, type ClassAppearanceId, type SaveData } from '../save/schema.js';
+import { createNewSave, type ClassId, type SaveData } from '../save/schema.js';
 import { TECHNIQUES } from './techniques.js';
 
 /**
@@ -7,7 +7,7 @@ import { TECHNIQUES } from './techniques.js';
  * Phần hình ảnh (sprite, chân dung, màu nhấn) nằm ở client: apps/client/src/art/classArt.ts.
  */
 export interface ClassDef {
-  id: ClassAppearanceId;
+  id: ClassId;
   name: string;
   /** Starting technique id (TECHNIQUES). */
   technique: string;
@@ -73,12 +73,12 @@ const LIST: ClassDef[] = [
   },
 ];
 
-export const CLASSES: Record<ClassAppearanceId, ClassDef> = Object.fromEntries(LIST.map((c) => [c.id, c])) as Record<ClassAppearanceId, ClassDef>;
+export const CLASSES: Record<ClassId, ClassDef> = Object.fromEntries(LIST.map((c) => [c.id, c])) as Record<ClassId, ClassDef>;
 export const CLASS_LIST: readonly ClassDef[] = LIST;
 
 export interface NewCharacterOptions {
   name: string;
-  classId: ClassAppearanceId;
+  classId: ClassId;
   /** 'class' = illustrated class look; 'custom' = drawn look from gender + hair colour. */
   look: 'class' | 'custom';
   gender: 'nam' | 'nu';

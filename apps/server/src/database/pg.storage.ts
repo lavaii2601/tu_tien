@@ -4,9 +4,9 @@ import type { AccountRole, AdminAccount, AdminCharacterRow, AuditEntry, Page, Sa
 import {
   UsernameTakenError,
   type AccountFacts, type AccountRecord, type CharacterFacts, type CharacterMeta, type CharacterRecord,
-  type NewAuditEntry, type PageQuery, type Storage,
+  type NewAuditEntry, type PageQuery, type Storage, type StorageHealth,
 } from '../storage/storage.types.js';
-import { MIGRATIONS } from './migrations.js';
+import { MIGRATIONS, REQUIRED_COLUMNS } from './migrations.js';
 
 type Row = Record<string, unknown>;
 
@@ -40,23 +40,37 @@ export async function runMigrations(pool: pg.Pool, log: (m: string) => void = co
     await client.query('SELECT pg_advisory_lock(727001)');
     await client.query('CREATE TABLE IF NOT EXISTS schema_migrations (version INT PRIMARY KEY, name TEXT NOT NULL, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())');
     const done = new Set((await client.query('SELECT version FROM schema_migrations')).rows.map((r: Row) => Number(r.version)));
+    const missingBefore = await missingColumns(client);
     for (const m of MIGRATIONS) {
-      if (done.has(m.version)) continue;
+      // Applied idempotent DDL is re-run every boot: repairs a half-applied hand-made schema.
+      if (done.has(m.version) && !m.idempotent) continue;
       await client.query('BEGIN');
       try {
         await client.query(m.sql);
-        await client.query('INSERT INTO schema_migrations (version, name) VALUES ($1, $2)', [m.version, m.name]);
+        if (!done.has(m.version)) await client.query('INSERT INTO schema_migrations (version, name) VALUES ($1, $2)', [m.version, m.name]);
         await client.query('COMMIT');
-        log(`migration ${m.version} (${m.name}) applied`);
+        if (!done.has(m.version)) log(`migration ${m.version} (${m.name}) applied`);
       } catch (err) {
         await client.query('ROLLBACK');
         throw err;
       }
     }
+    if (missingBefore.length) log(`schema repaired: added ${missingBefore.join(', ')}`);
   } finally {
     await client.query('SELECT pg_advisory_unlock(727001)').catch(() => undefined);
     client.release();
   }
+}
+
+/** `table.column` entries from REQUIRED_COLUMNS that the database does not have. */
+async function missingColumns(q: pg.Pool | pg.PoolClient): Promise<string[]> {
+  const r = await q.query(
+    `SELECT table_name, column_name FROM information_schema.columns
+     WHERE table_schema = current_schema() AND table_name = ANY($1::text[])`,
+    [Object.keys(REQUIRED_COLUMNS)],
+  );
+  const have = new Set(r.rows.map((row: Row) => `${String(row.table_name)}.${String(row.column_name)}`));
+  return Object.entries(REQUIRED_COLUMNS).flatMap(([t, cols]) => cols.map((c) => `${t}.${c}`)).filter((k) => !have.has(k));
 }
 
 /** PostgreSQL adapter (production). */
@@ -65,7 +79,15 @@ export class PgStorage implements Storage {
   private readonly pool: pg.Pool;
 
   constructor(url: string, ssl: boolean) {
-    this.pool = new pg.Pool({ connectionString: url, max: 10, ssl: ssl ? { rejectUnauthorized: false } : undefined });
+    this.pool = new pg.Pool({
+      connectionString: url, max: 10, ssl: ssl ? { rejectUnauthorized: false } : undefined,
+      // Fail fast instead of hanging requests forever when Postgres is down or restarting.
+      connectionTimeoutMillis: 10_000,
+      keepAlive: true,
+    });
+    // An idle connection dropped by the server (Postgres restart, network blip) emits 'error' on
+    // the pool; unhandled, it would crash the whole process. The pool replaces the connection.
+    this.pool.on('error', (err) => console.warn(`[Storage] idle PostgreSQL connection lost: ${err.message}`));
   }
 
   async init(): Promise<void> {
@@ -74,6 +96,16 @@ export class PgStorage implements Storage {
 
   async close(): Promise<void> {
     await this.pool.end();
+  }
+
+  async health(): Promise<StorageHealth> {
+    try {
+      const v = await this.pool.query('SELECT COALESCE(max(version), 0)::int AS v FROM schema_migrations');
+      const missing = await missingColumns(this.pool);
+      return { ok: missing.length === 0, schemaVersion: Number((v.rows[0] as Row).v), missing };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
   }
 
   // ---------------------------------------------------------------- accounts

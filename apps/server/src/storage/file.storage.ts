@@ -5,7 +5,7 @@ import type { AccountRole, AdminAccount, AdminCharacterRow, AuditEntry, Page, Sa
 import {
   UsernameTakenError,
   type AccountFacts, type AccountRecord, type CharacterFacts, type CharacterMeta, type CharacterRecord,
-  type NewAuditEntry, type PageQuery, type Storage,
+  type NewAuditEntry, type PageQuery, type Storage, type StorageHealth,
 } from './storage.types.js';
 
 interface FileDb {
@@ -78,6 +78,10 @@ export class FileStorage implements Storage {
     } catch {
       this.db = empty();
     }
+  }
+
+  async health(): Promise<StorageHealth> {
+    return { ok: true };
   }
 
   async close(): Promise<void> {

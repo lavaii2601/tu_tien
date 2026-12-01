@@ -1,6 +1,7 @@
 import { BASIC_ATTACKS, DODGE, getItem, getSkill, type BasicHit, type HumanoidLook, type SkillDef, type Stats } from '@tmvd/shared';
 import Phaser from 'phaser';
 import { activeClassAppearance, type ClassPose } from '../../art/classArt';
+import { CLASS_MOTION, motionActionFrame, motionFrame, type ClassMotion, type MotionClipName } from '../../art/classMotion';
 import { toScreen } from '../../core/iso';
 import { elementTint, type HitInfo } from '../combat/CombatSystem';
 import { Projectile } from '../combat/Objects';
@@ -23,6 +24,9 @@ export interface PlayerInput {
 }
 
 type PlayerState = 'idle' | 'move' | 'attack' | 'cast' | 'dodge' | 'meditate' | 'channel' | 'dead';
+const WALK_STRIDE = 2.15;
+const BASIC_ATTACK_IMPACT = 0.38;
+const CAST_RECOVERY = 0.12;
 
 /** The cultivator. Reads intents from PlayerController; stats come from the session. */
 export class Player extends Actor {
@@ -33,10 +37,12 @@ export class Player extends Actor {
   private comboTimer = 0;
   private actionTime = 0;
   private hitDone = false;
+  private drawOnWindup = false;
   private currentHit: BasicHit | null = null;
   private attackAngle = 0;
   private castSkill: SkillDef | null = null;
   private castTimer = 0;
+  private castReleased = false;
   private castAim = { x: 0, y: 0 };
   dodgeCharges: number = DODGE.charges;
   dodgeRecharge = 0;
@@ -49,6 +55,8 @@ export class Player extends Actor {
   private aura: Phaser.GameObjects.Container | null = null;
   private qiEmitter: Phaser.GameObjects.Particles.ParticleEmitter | null = null;
   private lookKey = '';
+  private motion: ClassMotion | null = null;
+  private walkPhase = 0;
 
   constructor(world: WorldScene, private readonly session: GameSession, x: number, y: number) {
     super(world, x, y, 0.38, 0.9);
@@ -76,15 +84,23 @@ export class Player extends Actor {
     const key = art?.key ?? JSON.stringify(look);
     if (key === this.lookKey) return;
     this.lookKey = key;
+    const motion = appearance && CLASS_MOTION[appearance];
+    this.motion = art && motion && this.world.textures.exists(motion.key) ? motion : null;
     this.setSprite(art ?? this.world.tex.humanoid(look), art ? 1 : 1.14);
     if (this.state === 'meditate') this.frame('sit');
-    else if (this.state === 'channel' || this.state === 'cast') this.frame('cast0');
+    else if (this.state === 'channel') this.frame('cast0');
+    else if (this.state === 'cast' && this.castSkill) this.drawCastFrame(this.castSkill);
     else if (this.state === 'dead') this.frame('hurt');
   }
 
   override anim(base: 'idle' | 'walk'): void {
     if (this.info?.kind !== 'player-art') {
       super.anim(base);
+      return;
+    }
+    if (this.motion) {
+      if (base === 'walk') this.drawMotionStep(this.walkPhase);
+      else this.drawMotionIdle();
       return;
     }
     this.standingPose();
@@ -111,7 +127,8 @@ export class Player extends Actor {
       case 'hurt': return this.showPose('land');
       case 'sit': return this.showPose('meditate', true);
     }
-    this.standingPose();
+    if (this.motion) this.drawMotionIdle();
+    else this.standingPose();
   }
 
   private standingPose(): void {
@@ -125,8 +142,49 @@ export class Player extends Actor {
   }
 
   private showPose(pose: ClassPose, centered = false): void {
-    if (this.sprite.frame.name !== pose) this.sprite.setFrame(pose);
+    if (this.sprite.texture.key !== this.info.key) {
+      this.sprite.setTexture(this.info.key, pose).setOrigin(this.info.originX, this.info.originY);
+    } else if (this.sprite.frame.name !== pose) this.sprite.setFrame(pose);
     this.sprite.setFlipX(!centered && this.dirX < this.dirY);
+  }
+
+  private motionDirection(): 'front' | 'back' | 'left' | 'side' {
+    const { x, y } = toScreen(this.dirX, this.dirY);
+    if (Math.abs(y) > Math.abs(x)) return y > 0 ? 'front' : 'back';
+    return x < 0 ? 'left' : 'side';
+  }
+
+  private drawMotionIdle(): void {
+    if (this.motionDirection() === 'front') {
+      const { frames } = this.motion!.atlas.meta.clips['idle-front'];
+      const cycle = 2 * (frames - 1);
+      const step = Math.floor(this.world.time.now * 0.007) % cycle;
+      this.paintMotionFrame('idle-front', Math.min(step, cycle - step));
+    } else {
+      this.drawMotionStep(0);
+    }
+  }
+
+  private drawMotionStep(progress: number, quick = false): void {
+    const { clips } = this.motion!.atlas.meta;
+    const dir = this.motionDirection();
+    let name: MotionClipName = `walk-${dir}`;
+    if (quick) {
+      const run = `quick-${dir}` as const;
+      if (clips[run]) name = run;
+      else if (dir === 'left') name = 'quick-side';
+    }
+    if (!clips[name]) name = 'walk-side';
+    const mirror = dir === 'left' && (name === 'walk-side' || name === 'quick-side');
+    this.paintMotionFrame(name, motionFrame(clips[name]!.frames, progress), mirror);
+  }
+
+  private paintMotionFrame(clip: MotionClipName, index: number, flip = false): void {
+    const key = this.motion!.key;
+    const frame = clip + ':' + index;
+    if (this.sprite.texture.key !== key) this.sprite.setTexture(key, frame);
+    else if (this.sprite.frame.name !== frame) this.sprite.setFrame(frame);
+    this.sprite.setPosition(0, 0).setFlipX(flip);
   }
 
   get inCombat(): boolean {
@@ -189,7 +247,13 @@ export class Player extends Actor {
       return;
     }
     if (this.busy > 0) {
-      this.anim('walk');
+      const behavior = this.state === 'cast' ? this.castSkill?.behavior : undefined;
+      if (this.motion && behavior?.kind === 'dash') {
+        this.drawMotionStep(1 - this.busy / behavior.duration, true);
+      } else {
+        this.walkPhase = (this.walkPhase + dt * 1.5) % 1;
+        this.anim('walk');
+      }
       this.sync();
       return;
     }
@@ -236,10 +300,18 @@ export class Player extends Actor {
     const moving = input.moveX !== 0 || input.moveY !== 0;
     if (moving && this.canMove()) {
       const speed = st.moveSpeed * this.world.collision.speedAt(this.x, this.y);
+      const x = this.x;
+      const y = this.y;
       this.moveBy(input.moveX * speed * dt, input.moveY * speed * dt);
       this.face(input.moveX, input.moveY);
       this.state = 'move';
-      this.anim('walk');
+      if (this.motion) {
+        const distance = Math.hypot(this.x - x, this.y - y);
+        this.walkPhase = (this.walkPhase + distance / WALK_STRIDE) % 1;
+        this.anim(distance > 0.0001 ? 'walk' : 'idle');
+      } else {
+        this.anim('walk');
+      }
     } else {
       this.state = 'idle';
       this.anim('idle');
@@ -257,17 +329,16 @@ export class Player extends Actor {
     this.state = 'attack';
     this.actionTime = 0;
     this.hitDone = false;
-    this.frame('atk0');
+    this.drawOnWindup = !this.inCombat;
+    this.drawAttackFrame(h, h.delay * BASIC_ATTACK_IMPACT);
   }
 
   private updateAttack(dt: number, input: PlayerInput): void {
     const h = this.currentHit!;
     const spd = this.stats().attackSpeed;
     this.actionTime += dt * spd;
-    const impact = h.delay * 0.38;
-    if (this.actionTime < impact) this.frame('atk0');
-    else if (this.actionTime < h.delay * 0.75) this.frame('atk1');
-    else this.frame('atk2');
+    const impact = h.delay * BASIC_ATTACK_IMPACT;
+    this.drawAttackFrame(h, impact);
     if (!this.hitDone && this.actionTime >= impact) {
       this.hitDone = true;
       this.performBasicHit(h);
@@ -285,6 +356,26 @@ export class Player extends Actor {
       this.state = 'idle';
       if (input.attack) this.startAttack(input);
     }
+  }
+
+  private drawAttackFrame(hit: BasicHit, impact: number): void {
+    const motion = this.motion;
+    if (motion && (!motion.weapon || motion.weapon === this.session.equipment.weaponKind())) {
+      const { clips } = motion.atlas.meta;
+      const released = this.actionTime >= impact;
+      const mirror = this.dirX < this.dirY;
+      if (!released && this.drawOnWindup && clips.draw) {
+        this.paintMotionFrame('draw', motionFrame(clips.draw.frames, this.actionTime / impact), mirror);
+        return;
+      }
+      const name = hit.visual === 'slashBig' && clips.heavy ? 'heavy' : 'light';
+      const progress = released
+        ? (this.hitDone ? (this.actionTime - impact) / (hit.delay - impact) : 0)
+        : this.actionTime / impact;
+      this.paintMotionFrame(name, motionActionFrame(clips[name]!, progress, released), mirror);
+    } else if (this.actionTime < impact) this.frame('atk0');
+    else if (this.actionTime < hit.delay * 0.75) this.frame('atk1');
+    else this.frame('atk2');
   }
 
   private performBasicHit(h: BasicHit): void {
@@ -344,19 +435,13 @@ export class Player extends Actor {
     this.markCombat();
     this.castAim = { x: input.aimX, y: input.aimY };
     this.face(input.aimX - this.x, input.aimY - this.y);
-    if (def.castTime > 0) {
-      this.state = 'cast';
-      this.castTimer = def.castTime;
-      this.castSkill = def;
-      this.frame('cast0');
-      this.world.fx.glowAt(this.x, this.y, 1.1, elementTint(def.element), 1.2, def.castTime * 1000 + 100);
-    } else {
-      this.frame('cast1');
-      this.fire(def);
-      this.state = 'cast';
-      this.castTimer = 0.12;
-      this.castSkill = null;
-    }
+    this.state = 'cast';
+    this.castSkill = def;
+    this.castReleased = def.castTime <= 0;
+    this.castTimer = this.castReleased ? CAST_RECOVERY : def.castTime;
+    this.drawCastFrame(def);
+    if (this.castReleased) this.fire(def);
+    else this.world.fx.glowAt(this.x, this.y, 1.1, elementTint(def.element), 1.2, def.castTime * 1000 + 100);
     return true;
   }
 
@@ -365,17 +450,38 @@ export class Player extends Actor {
   }
 
   private updateCast(dt: number): void {
+    const skill = this.castSkill!;
     this.castTimer -= dt;
-    if (this.castTimer <= 0) {
-      if (this.castSkill) {
-        this.frame('cast1');
-        this.fire(this.castSkill);
-        this.castSkill = null;
-        this.castTimer = 0.12;
-        return;
-      }
-      this.state = 'idle';
+    if (this.castTimer > 0) {
+      if (this.motion) this.drawCastFrame(skill);
+      return;
     }
+    if (this.castReleased) {
+      this.castSkill = null;
+      this.state = 'idle';
+      return;
+    }
+    this.castReleased = true;
+    this.castTimer = CAST_RECOVERY;
+    this.drawCastFrame(skill);
+    this.fire(skill);
+  }
+
+  private drawCastFrame(skill: SkillDef): void {
+    if (!this.motion) {
+      this.frame(this.castReleased ? 'cast1' : 'cast0');
+      return;
+    }
+    const behavior = skill.behavior;
+    const { clips } = this.motion.atlas.meta;
+    const progress = 1 - this.castTimer / (this.castReleased ? CAST_RECOVERY : skill.castTime);
+    const flip = this.dirX < this.dirY;
+    if (behavior.kind === 'dash' && this.castReleased && clips.recover) {
+      this.paintMotionFrame('recover', motionFrame(clips.recover.frames, progress), flip);
+      return;
+    }
+    const name = this.motion.skillClips?.[skill.id] ?? (behavior.kind === 'aoe' ? 'ultimate' : 'cast');
+    this.paintMotionFrame(name, motionActionFrame(clips[name]!, progress, this.castReleased), flip);
   }
 
   /* ── dodge ── */
@@ -395,7 +501,8 @@ export class Player extends Actor {
     this.invuln = Math.max(this.invuln, DODGE.iframes);
     this.state = 'dodge';
     this.face(this.dodgeDX, this.dodgeDY);
-    if (this.info.kind === 'player-art') this.frame('dash');
+    if (this.motion) this.drawMotionStep(0, true);
+    else if (this.info.kind === 'player-art') this.frame('dash');
     else this.anim('walk');
     this.world.fx.burst(this.x, this.y, 0.3, 0xcfe8ff, 6);
   }
@@ -404,8 +511,9 @@ export class Player extends Actor {
     const speed = DODGE.distance / DODGE.duration;
     this.dodgeT += dt;
     this.moveBy(this.dodgeDX * speed * dt, this.dodgeDY * speed * dt);
+    if (this.motion) this.drawMotionStep(this.dodgeT / DODGE.duration, true);
     if (Math.floor(this.dodgeT / 0.04) !== Math.floor((this.dodgeT - dt) / 0.04)) this.world.fx.afterimage(this.sprite);
-    if (this.info.kind === 'player-art' && this.dodgeT >= DODGE.duration * 0.8) this.frame('hurt');
+    if (!this.motion && this.info.kind === 'player-art' && this.dodgeT >= DODGE.duration * 0.8) this.frame('hurt');
     if (this.dodgeT >= DODGE.duration) {
       this.state = 'idle';
     }

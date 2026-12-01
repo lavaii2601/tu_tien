@@ -90,7 +90,7 @@ docker compose up --build        # app + PostgreSQL → http://localhost:3000
 | `JWT_SECRET` | **Bắt buộc** ở production — server từ chối khởi động nếu thiếu |
 | `CORS_ORIGIN` | Chỉ cần khi client đặt ở domain khác (ví dụ CDN/Cloudflare Pages) |
 
-Cấu trúc database nằm ở [apps/server/sql/schema.sql](apps/server/sql/schema.sql) (bảng `accounts`, `characters`, `schema_migrations`). **Không bắt buộc chạy** — server tự tạo bảng ở lần khởi động đầu. Nếu muốn tạo sẵn bằng tay (file chạy lại nhiều lần vẫn an toàn và đánh dấu migration đã áp dụng):
+Cấu trúc database nằm ở [apps/server/sql/schema.sql](apps/server/sql/schema.sql) (bảng `accounts`, `characters`, `admin_audit`, `schema_migrations`). **Không cần chạy** — mỗi lần khởi động server tự tạo bảng và **tự bổ sung cột/bảng còn thiếu** (kể cả khi file này từng chỉ chạy được một phần). Kiểm tra bằng `https://<domain>/api/health`: `"db": { "ok": true, "missing": [] }`; nếu database không kết nối được, endpoint trả `503` kèm nguyên nhân. Nếu vẫn muốn tạo sẵn bằng tay (dán được vào tab Data của Railway, chạy lại nhiều lần vẫn an toàn):
 
 ```bash
 psql "<DATABASE_PUBLIC_URL của Railway>" -f apps/server/sql/schema.sql

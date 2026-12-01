@@ -1,6 +1,6 @@
 import {
   CLASSES, CLASS_LIST, ELEMENT_INFO, ITEMS, SKILLS, TECHNIQUES, ZONE_DEFS, realmName,
-  type ClassAppearanceId, type HumanoidLook, type NewCharacterOptions, type SaveSummary,
+  type ClassId, type HumanoidLook, type NewCharacterOptions, type SaveSummary,
 } from '@tmvd/shared';
 import { CLASS_ART, CLASS_POSES, classPortrait, resolveClassAppearance, type ClassPose } from '../art/classArt';
 import { drawnBust, drawnFigure } from '../art/lookPreview';
@@ -113,7 +113,7 @@ export class TitleScreen {
 
   // creation
   private step = 0;
-  private classId: ClassAppearanceId = 'kiemTu';
+  private classId: ClassId = 'kiemTu';
   private look: 'class' | 'custom' = 'class';
   private gender: 'nam' | 'nu' = 'nam';
   private hair = 0;

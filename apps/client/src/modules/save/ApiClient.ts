@@ -62,8 +62,10 @@ export class ApiClient {
       /* non-JSON error page (proxy, 502…) */
     }
     if (!res.ok) {
-      const msg = typeof json.message === 'string' ? json.message
-        : Array.isArray(json.message) ? String(json.message[0])
+      // Nest's generic 500 text is English and says nothing useful to a player.
+      const serverMsg = json.message === 'Internal server error' ? undefined : json.message;
+      const msg = typeof serverMsg === 'string' ? serverMsg
+        : Array.isArray(serverMsg) ? String(serverMsg[0])
           : res.status === 429 ? 'Thử quá nhiều lần, hãy đợi vài phút.'
             : res.status >= 500 ? 'Máy chủ đang gặp sự cố, hãy thử lại sau.' : `Lỗi ${res.status}`;
       // 401 = token expired/invalid; 403 on a logged-in call = account banned. Both end the session.

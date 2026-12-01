@@ -2,9 +2,10 @@ import 'reflect-metadata';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { Logger } from '@nestjs/common';
-import { NestFactory } from '@nestjs/core';
+import { HttpAdapterHost, NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
+import { DbErrorFilter } from './common/db-error.filter.js';
 import { config } from './config.js';
 
 async function bootstrap(): Promise<void> {
@@ -12,6 +13,7 @@ async function bootstrap(): Promise<void> {
   const log = new Logger('Bootstrap');
   app.useBodyParser('json', { limit: '1mb' });
   app.setGlobalPrefix('api');
+  app.useGlobalFilters(new DbErrorFilter(app.get(HttpAdapterHost).httpAdapter));
   app.enableShutdownHooks();
   app.set('trust proxy', 1); // behind Railway / Cloudflare
   // API responses are per-user (and admin data is sensitive): never let a proxy/CDN cache them.
