@@ -19,22 +19,34 @@ export const thanhHa: ZoneDef = {
 
     // Dòng Thanh Hà ôm lấy sườn bắc của làng. Khúc quanh và bãi cạn tạo cảm giác
     // một làng ven sông thực sự thay vì một dải nước thẳng cắt ngang bản đồ.
-    b.river([[-1, 11], [8, 12.5], [15, 15], [22, 16.5], [27, 17], [35, 15.8], [44, 17], [53, 20]], 3.1, G.water, G.shallow);
-    b.disc(7.5, 15.5, 2.2, G.shallow, 0.5);
-    b.disc(45.5, 20.5, 2.4, G.shallow, 0.4);
+    b.river([[-1, 11.5], [7, 12.5], [15, 14.8], [22, 16.2], [27, 16.5], [35, 15.6], [44, 17.1], [53, 18.5]], 3.4, G.water, G.shallow);
+    b.disc(6.5, 14.8, 2.7, G.shallow, 0.55);
+    b.disc(45.8, 19.2, 2.8, G.shallow, 0.45);
 
-    // Hai cụm ruộng bậc thấp phía đông, tách khỏi khu nhà ở bằng đường đất.
-    b.rect(35, 22, 48, 29, G.farm);
-    b.rect(36, 40, 48, 49, G.farm);
-    b.line([[41.5, 22], [41.5, 29]], 0.55, G.dirt);
-    b.line([[42, 40], [42, 49]], 0.55, G.dirt);
+    // Ba thửa ruộng nhỏ theo sườn đông: dễ đọc hơn một mảng ruộng lớn và bám sát nhịp bố cục
+    // của làng ven sông trong ảnh gợi ý. Các lối bờ ruộng đều quay về đường chính.
+    const farmPlots = [
+      [35, 22, 48, 29],
+      [37, 39, 48, 43],
+      [36, 44, 48, 49],
+    ] as const;
+    for (const [x0, y0, x1, y1] of farmPlots) {
+      b.rect(x0, y0, x1, y1, G.farm);
+      b.line([[(x0 + x1) / 2, y0], [(x0 + x1) / 2, y1]], 0.5, G.dirt);
+    }
 
     // Rừng trúc phía tây & đất miếu cổ
     b.patches(G.forest, 3, 0.45, [2, 19, 13, 33]);
     b.disc(8, 45, 6, G.grassDark, 1.5);
     b.patches(G.moss, 3, 0.55, [2, 39, 14, 50]);
 
-    // Đường làng
+    // Sân đất trước từng cụm nhà giúp công trình không bị "thả" trực tiếp lên thảm cỏ.
+    for (const [x, y, r] of [
+      [18, 23.5, 3.1], [15, 29.5, 2.6], [12.8, 34, 2.8], [20, 43, 2.7],
+      [31.5, 24.5, 3], [33, 36.5, 3.1], [31.5, 44.5, 2.8],
+    ] as const) b.disc(x, y, r, G.dirt, 0.22);
+
+    // Đường làng: một trục bắc–nam mạnh, các nhánh ngắn dẫn thẳng tới nhà, ruộng và miếu.
     b.line([[26, 0], [26, 14]], 2.2, G.dirt, 0.3);
     b.line([[26, 20], [25.5, 27], [25, 32]], 2.2, G.dirt, 0.3);
     b.line([[25, 35], [25, 42], [26, 52]], 2.2, G.dirt, 0.3);
@@ -43,6 +55,11 @@ export const thanhHa: ZoneDef = {
     b.line([[23, 29], [20.5, 25]], 1.5, G.dirt, 0.1);
     b.line([[31, 29], [34, 26]], 1.35, G.dirt, 0.1);
     b.line([[31, 36], [34, 38], [36, 42]], 1.35, G.dirt, 0.1);
+    b.line([[25.5, 24.5], [21, 23.5], [18, 23.5]], 1.25, G.dirt, 0.12);
+    b.line([[24, 35], [20, 39], [20, 43]], 1.2, G.dirt, 0.1);
+    b.line([[34, 32], [38, 28], [41, 27]], 1.15, G.dirt, 0.1);
+    b.line([[34, 37], [37, 41], [41, 41]], 1.1, G.dirt, 0.08);
+    b.line([[33, 44], [38, 46], [41, 46]], 1.1, G.dirt, 0.08);
     b.disc(25, 32, 5, G.path, 0.45);
     b.disc(25, 32, 3.25, G.plaza, 0.12);
 
@@ -73,9 +90,9 @@ export const thanhHa: ZoneDef = {
     b.prop('house', 15, 26.2);
     b.prop('houseTile', 31.5, 44.5);
     b.prop('house', 20, 44);
-    b.prop('banyan', 22, 26.5); // cây đa đầu làng
+    b.prop('banyan', 22, 27); // cây đa đầu làng, án ngữ góc tây bắc quảng trường
     b.prop('well', 28.5, 33.5);
-    for (const [x, y] of [[23, 28.4], [29.6, 28.6], [22.6, 34.2], [30.2, 33.6]] as const) b.prop('lanternPole', x, y);
+    for (const [x, y] of [[23, 28.4], [29.6, 28.6], [21.8, 31.7], [30.8, 31.7], [22.6, 34.2], [30.2, 34.4]] as const) b.prop('lanternPole', x, y);
     b.prop('haystack', 33.5, 26.6);
     b.prop('haystack', 48.4, 38.7);
     b.prop('haystack', 49.2, 40.1);
@@ -83,15 +100,14 @@ export const thanhHa: ZoneDef = {
     b.prop('barrel', 29.8, 37.6);
     b.prop('crates', 20.2, 38.6);
     b.prop('signpost', 31, 29.6);
-    // Hàng rào ruộng có lối mở quay về đường chính.
-    b.wall('fence', 'fenceY', 34, 21, 48, 21, (x) => x === 41 || x === 42);
-    b.wall('fence', 'fenceY', 34, 29, 48, 29, (x) => x === 34 || x === 35);
-    b.wall('fence', 'fenceY', 34, 22, 34, 28, (_x, y) => y === 25 || y === 26);
-    b.wall('fence', 'fenceY', 48, 22, 48, 28);
-    b.wall('fence', 'fenceY', 35, 39, 48, 39, (x) => x === 35 || x === 36);
-    b.wall('fence', 'fenceY', 35, 49, 48, 49, (x) => x === 41 || x === 42);
-    b.wall('fence', 'fenceY', 35, 40, 35, 48, (_x, y) => y === 43 || y === 44);
-    b.wall('fence', 'fenceY', 48, 40, 48, 48);
+    // Hàng rào từng thửa có lối mở quay về đường làng; khoảng hở phía nam dùng cho xe kéo.
+    for (const [x0, y0, x1, y1] of farmPlots) {
+      const mid = Math.floor((x0 + x1) / 2);
+      b.wall('fence', 'fenceY', x0 - 1, y0 - 1, x1, y0 - 1, (x) => x === mid || x === mid + 1);
+      b.wall('fence', 'fenceY', x0 - 1, y1, x1, y1, (x) => x === x0 - 1 || x === x0);
+      b.wall('fence', 'fenceY', x0 - 1, y0, x0 - 1, y1 - 1, (_x, y) => y === Math.floor((y0 + y1) / 2));
+      b.wall('fence', 'fenceY', x1, y0, x1, y1 - 1);
+    }
 
     // Miếu cổ Sơn Thần
     b.prop('shrine', 7, 45);
@@ -102,7 +118,11 @@ export const thanhHa: ZoneDef = {
 
     // Cây cối
     b.scatter(['bamboo'], 46, [2, 19, 13, 33], { spacing: 1 });
-    b.scatter(['willow'], 14, [0, 8, 52, 25], { onlyOn: [G.grass, G.grassDark, G.grassFlower], spacing: 3 });
+    // Liễu lớn đặt có chủ ý ở các khúc sông; số cây rải ngẫu nhiên giảm để bờ sông thoáng và có nhịp.
+    for (const [x, y, flip] of [[7.5, 10.2, false], [17, 12.4, true], [37.5, 12.5, false], [46, 14.6, true]] as const) {
+      b.prop('willow', x, y, { flip, scale: 1.12 });
+    }
+    b.scatter(['willow'], 7, [0, 8, 52, 25], { onlyOn: [G.grass, G.grassDark, G.grassFlower], spacing: 3 });
     b.scatter(['peach'], 9, [12, 19, 40, 47], { onlyOn: [G.grass, G.grassFlower, G.grassDark], spacing: 3 });
     b.scatter(['pine', 'pine', 'maple'], 22, [2, 2, 22, 10], { spacing: 2 });
     b.scatter(['pine', 'willow'], 14, [40, 42, 50, 50], { spacing: 2 });
