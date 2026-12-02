@@ -9,7 +9,10 @@ import { iconUrl } from '../art/icons';
 import { CONTROLS_HELP, SKILL_KEY_LABELS } from '../config';
 import { formatTime } from '../core/util';
 import { SLOT_NAMES } from '../modules/equipment/EquipmentSystem';
-import { buildPlayerLook, HAIR_COLORS } from '../session/GameSession';
+import {
+  buildPlayerLook, CUSTOM_HAIR_STYLES, EYE_COLORS, HAIR_COLORS, SKIN_TONES,
+  type CustomHairStyle,
+} from '../session/GameSession';
 import './appearance.css';
 import { bar, h, num } from './dom';
 import { Panel } from './Panel';
@@ -280,6 +283,9 @@ export class SkillPanel extends Panel {
 
   private customGender: 'nam' | 'nu' | null = null;
   private customHair: number | null = null;
+  private customHairStyle: CustomHairStyle | null = null;
+  private customSkinTone: number | null = null;
+  private customEyeColor: number | null = null;
 
   /** "Tùy chỉnh": drawn look with editable gender and hair colour, previewed with the current robe & weapon. */
   private renderCustomLook(body: HTMLElement, inUse: boolean, options: HTMLElement, customOption: HTMLElement): void {
@@ -287,6 +293,9 @@ export class SkillPanel extends Panel {
     const c = s.state.character;
     const gender = this.customGender ?? c.gender;
     const hair = this.customHair ?? c.hairColor;
+    const hairStyle = this.customHairStyle ?? c.hairStyle ?? (gender === 'nam' ? 'crown' : 'long');
+    const skinTone = this.customSkinTone ?? c.skinTone ?? 2;
+    const eyeColor = this.customEyeColor ?? c.eyeColor ?? 0;
     for (const id of CLASS_APPEARANCE_IDS) {
       const option = CLASS_ART[id];
       options.append(h('button', {
@@ -295,30 +304,51 @@ export class SkillPanel extends Panel {
       }, h('img', { src: option.portrait, alt: '' }), h('span', null, option.name)));
     }
     options.append(customOption);
-    const look = buildPlayerLook(gender, hair, s.equipment.robeColors(), s.equipment.weaponKind());
-    const unchanged = inUse && gender === c.gender && hair === c.hairColor;
+    const look = buildPlayerLook(gender, hair, s.equipment.robeColors(), s.equipment.weaponKind(), hairStyle, skinTone, eyeColor);
+    const unchanged = inUse && gender === c.gender && hair === c.hairColor && hairStyle === c.hairStyle
+      && skinTone === c.skinTone && eyeColor === c.eyeColor;
     body.append(
-      h('div', { class: 'class-preview custom' },
-        h('div', { class: 'class-preview-figure' }, drawnFigure(look, 1.6)),
-        h('div', { class: 'class-preview-copy' },
-          h('h3', null, 'Tùy chỉnh'),
-          h('div', { class: 'choice-row', role: 'group', 'aria-label': 'Giới tính' }, (['nam', 'nu'] as const).map((g) => h('button', {
-            type: 'button', class: `opt${g === gender ? ' on' : ''}`, 'aria-pressed': String(g === gender),
-            onclick: () => { this.customGender = g; this.render(); },
-          }, g === 'nam' ? 'Nam' : 'Nữ'))),
-          h('div', { class: 'choice-row', role: 'group', 'aria-label': 'Màu tóc', style: { marginTop: '8px' } }, HAIR_COLORS.map((color, i) => h('button', {
-            type: 'button', class: `swatch${i === hair ? ' on' : ''}`, style: { background: color, padding: '0' },
-            'aria-label': `Màu tóc ${i + 1}`, 'aria-pressed': String(i === hair),
-            onclick: () => { this.customHair = i; this.render(); },
-          }))),
-          h('p', { class: 'muted' }, inUse ? 'Đang dùng ngoại hình tùy chỉnh.' : 'Xem thử — chưa áp dụng.'))),
+      h('div', { class: 'class-preview custom custom-appearance-editor' },
+        h('div', { class: 'class-preview-figure' }, h('span', { class: 'appearance-preview-label' }, 'XEM TRƯỚC'), drawnFigure(look, 2.2), h('small', null, 'Chính diện · Sau lưng')),
+        h('div', { class: 'class-preview-copy appearance-controls' },
+          h('div', { class: 'appearance-title' }, h('div', null, h('h3', null, 'Tùy tạo dung mạo'), h('p', { class: 'muted' }, inUse ? 'Đang dùng ngoại hình tùy chọn.' : 'Xem thử — chưa áp dụng.')),
+            h('span', { class: 'appearance-status' }, unchanged ? 'ĐÃ ÁP DỤNG' : 'BẢN XEM TRƯỚC')),
+          h('div', { class: 'appearance-field' }, h('label', null, 'Dáng người'),
+            h('div', { class: 'appearance-segment', role: 'group', 'aria-label': 'Giới tính' }, (['nam', 'nu'] as const).map((g) => h('button', {
+              type: 'button', class: g === gender ? 'on' : '', 'aria-pressed': String(g === gender),
+              onclick: () => { this.customGender = g; this.render(); },
+            }, g === 'nam' ? 'Nam tu' : 'Nữ tu')))),
+          h('div', { class: 'appearance-field' }, h('label', null, 'Kiểu tóc'),
+            h('div', { class: 'appearance-hair-grid', role: 'group', 'aria-label': 'Kiểu tóc' }, CUSTOM_HAIR_STYLES.map((style) => h('button', {
+              type: 'button', class: style.id === hairStyle ? 'on' : '', 'aria-pressed': String(style.id === hairStyle),
+              onclick: () => { this.customHairStyle = style.id; this.render(); },
+            }, style.label)))),
+          h('div', { class: 'appearance-field' }, h('label', null, 'Màu tóc'),
+            h('div', { class: 'appearance-swatches' }, HAIR_COLORS.map((color, i) => h('button', {
+              type: 'button', class: i === hair ? 'on' : '', style: { '--swatch': color },
+              'aria-label': `Màu tóc ${i + 1}`, 'aria-pressed': String(i === hair), onclick: () => { this.customHair = i; this.render(); },
+            })))),
+          h('div', { class: 'appearance-face-row' },
+            h('div', { class: 'appearance-field' }, h('label', null, 'Sắc da'),
+              h('div', { class: 'appearance-swatches' }, SKIN_TONES.map((color, i) => h('button', {
+                type: 'button', class: i === skinTone ? 'on' : '', style: { '--swatch': color },
+                'aria-label': `Sắc da ${i + 1}`, 'aria-pressed': String(i === skinTone), onclick: () => { this.customSkinTone = i; this.render(); },
+              })))),
+            h('div', { class: 'appearance-field' }, h('label', null, 'Màu mắt'),
+              h('div', { class: 'appearance-swatches' }, EYE_COLORS.map((color, i) => h('button', {
+                type: 'button', class: i === eyeColor ? 'on' : '', style: { '--swatch': color },
+                'aria-label': `Màu mắt ${i + 1}`, 'aria-pressed': String(i === eyeColor), onclick: () => { this.customEyeColor = i; this.render(); },
+              }))))))),
       options,
       h('p', { class: 'class-note muted' }, 'Giới tính cũng quyết định cách NPC xưng hô với ngươi. Y phục và binh khí theo trang bị đang mặc.'),
       h('div', { class: 'class-actions' },
         h('button', { class: 'btn jade', type: 'button', disabled: unchanged, onclick: () => {
-          s.setCustomLook(gender, hair);
+          s.setCustomLook(gender, hair, hairStyle, skinTone, eyeColor);
           this.customGender = null;
           this.customHair = null;
+          this.customHairStyle = null;
+          this.customSkinTone = null;
+          this.customEyeColor = null;
           this.render();
         } }, unchanged ? 'Đã áp dụng' : 'Áp dụng ngoại hình')));
   }

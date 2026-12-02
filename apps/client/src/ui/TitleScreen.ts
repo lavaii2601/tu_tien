@@ -7,7 +7,10 @@ import { drawnBust, drawnFigure } from '../art/lookPreview';
 import { formatTime } from '../core/util';
 import { ApiError, type CloudCharacter } from '../modules/save/ApiClient';
 import type { SaveService } from '../modules/save/SaveService';
-import { buildPlayerLook, HAIR_COLORS } from '../session/GameSession';
+import {
+  buildPlayerLook, CUSTOM_HAIR_STYLES, EYE_COLORS, HAIR_COLORS, SKIN_TONES,
+  type CustomHairStyle,
+} from '../session/GameSession';
 import { clear, h } from './dom';
 import './title.css';
 import type { UIManager } from './UIManager';
@@ -77,8 +80,8 @@ function posePosition(i: number): string {
 const STARTER_ROBE = (ITEMS.aoVai?.robe ?? ['#8a7f6a', '#5e5446']) as [string, string];
 const STARTER_WEAPON = ITEMS.gayGo?.weapon?.kind ?? 'quyen';
 
-function customLook(gender: 'nam' | 'nu', hair: number): HumanoidLook {
-  return buildPlayerLook(gender, hair, STARTER_ROBE, STARTER_WEAPON);
+function customLook(gender: 'nam' | 'nu', hair: number, hairStyle?: CustomHairStyle, skinTone?: number, eyeColor?: number): HumanoidLook {
+  return buildPlayerLook(gender, hair, STARTER_ROBE, STARTER_WEAPON, hairStyle, skinTone, eyeColor);
 }
 
 /** Portrait for a character summary: class illustration or drawn look. */
@@ -86,7 +89,7 @@ function summaryPortrait(s: SaveSummary): { src: string | null; accent: string }
   const a = s.appearance;
   const classId = a ? resolveClassAppearance(a) : s.classId ?? 'kiemTu';
   if (classId) return { src: classPortrait(classId), accent: CLASS_ART[classId].accent };
-  const look = customLook(a!.gender, a!.hairColor);
+  const look = customLook(a!.gender, a!.hairColor, a!.hairStyle, a!.skinTone, a!.eyeColor);
   return { src: drawnBust(look), accent: '#c9a45c' };
 }
 
@@ -117,6 +120,9 @@ export class TitleScreen {
   private look: 'class' | 'custom' = 'class';
   private gender: 'nam' | 'nu' = 'nam';
   private hair = 0;
+  private hairStyle: CustomHairStyle = 'crown';
+  private skinTone = 2;
+  private eyeColor = 0;
   private name = '';
   private pose = 0;
   private autoplay = true;
@@ -559,45 +565,69 @@ export class TitleScreen {
     this.timer = null;
   }
 
-  /** Step 2 — class illustration or a custom drawn look (gender + hair). */
+  /** Step 2 — class illustration or a detailed custom drawn look. */
   private stepLook(): HTMLElement {
     const cls = CLASSES[this.classId];
     const art = CLASS_ART[this.classId];
-    const look = customLook(this.gender, this.hair);
+    const look = customLook(this.gender, this.hair, this.hairStyle, this.skinTone, this.eyeColor);
     const pick = (mode: 'class' | 'custom') => {
       this.look = mode;
-      if (mode === 'class') this.gender = 'nam';
       this.render();
     };
-    const classCard = h('button', {
-      type: 'button', role: 'radio', 'aria-checked': String(this.look === 'class'), class: `look-card${this.look === 'class' ? ' on' : ''}`,
-      style: { '--accent': art.accent } as unknown as Record<string, string>, onclick: () => pick('class'),
-    },
-    h('div', { class: 'look-figure class', style: { backgroundImage: `url("${art.atlas}")`, backgroundPosition: posePosition(0) }, 'aria-hidden': 'true' }),
-    h('b', null, `Hình ${cls.name}`),
-    h('span', { class: 'muted small' }, 'Hình minh họa trường phái · mẫu nam'));
+    const choose = (change: () => void) => { change(); this.look = 'custom'; this.render(); };
+    const swatches = (label: string, colors: readonly string[], selected: number, set: (i: number) => void) =>
+      h('div', { class: 'customizer-swatches', role: 'group', 'aria-label': label }, colors.map((color, i) => h('button', {
+        type: 'button', class: `customizer-swatch${selected === i ? ' on' : ''}`, style: { '--swatch': color },
+        'aria-label': `${label} ${i + 1}`, 'aria-pressed': String(selected === i), onclick: () => choose(() => set(i)),
+      })));
 
-    const customCard = h('div', {
-      role: 'radio', tabindex: '0', 'aria-checked': String(this.look === 'custom'), class: `look-card${this.look === 'custom' ? ' on' : ''}`,
-      onclick: (e: Event) => { if (!(e.target as HTMLElement).closest('.look-controls')) pick('custom'); },
-      onkeydown: (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick('custom'); } },
-    },
-    h('div', { class: 'look-figure' }, drawnFigure(look)),
-    h('b', null, 'Tùy chỉnh'),
-    h('span', { class: 'muted small' }, 'Tự chọn giới tính và màu tóc'),
-    h('div', { class: 'look-controls' },
-      h('div', { class: 'choice-row', role: 'group', 'aria-label': 'Giới tính' }, (['nam', 'nu'] as const).map((g) => h('button', {
-        type: 'button', class: `opt${this.look === 'custom' && this.gender === g ? ' on' : ''}`, 'aria-pressed': String(this.look === 'custom' && this.gender === g),
-        onclick: () => { this.gender = g; this.look = 'custom'; this.render(); },
-      }, g === 'nam' ? 'Nam' : 'Nữ'))),
-      h('div', { class: 'choice-row', role: 'group', 'aria-label': 'Màu tóc' }, HAIR_COLORS.map((c, i) => h('button', {
-        type: 'button', class: `swatch${this.look === 'custom' && this.hair === i ? ' on' : ''}`, style: { background: c },
-        'aria-label': `Màu tóc ${i + 1}`, 'aria-pressed': String(this.look === 'custom' && this.hair === i),
-        onclick: () => { this.hair = i; this.look = 'custom'; this.render(); },
-      })))));
+    const modeSwitch = h('div', { class: 'look-mode-switch', role: 'radiogroup', 'aria-label': 'Kiểu ngoại hình' },
+      h('button', {
+        type: 'button', role: 'radio', 'aria-checked': String(this.look === 'class'),
+        class: this.look === 'class' ? 'on' : '', onclick: () => pick('class'),
+      }, h('span', { class: 'mode-icon' }, '派'), h('span', null, h('b', null, `Hình ${cls.name}`), h('small', null, 'Minh họa trường phái'))),
+      h('button', {
+        type: 'button', role: 'radio', 'aria-checked': String(this.look === 'custom'),
+        class: this.look === 'custom' ? 'on' : '', onclick: () => pick('custom'),
+      }, h('span', { class: 'mode-icon' }, '容'), h('span', null, h('b', null, 'Tùy tạo dung mạo'), h('small', null, 'Tóc · da · ánh mắt'))));
+
+    const classPreview = h('div', { class: 'look-class-showcase', style: { '--accent': art.accent } as unknown as Record<string, string> },
+      h('div', { class: 'look-figure class', style: { backgroundImage: `url("${art.atlas}")`, backgroundPosition: posePosition(0) }, 'aria-hidden': 'true' }),
+      h('div', null, h('span', { class: 'customizer-kicker' }, 'NGOẠI HÌNH TRƯỜNG PHÁI'), h('h2', null, cls.name),
+        h('p', null, art.detail), h('p', { class: 'muted' }, 'Ngoại hình minh họa được thiết kế đồng bộ với công pháp khởi đầu.')));
+
+    const customPreview = h('div', { class: 'customizer-shell' },
+      h('section', { class: 'customizer-preview', 'aria-label': 'Xem trước nhân vật' },
+        h('span', { class: 'customizer-kicker' }, 'DUNG MẠO HIỆN TẠI'),
+        h('div', { class: 'customizer-figure' }, drawnFigure(look, 2.8)),
+        h('div', { class: 'customizer-view-label' }, h('span', null, 'Chính diện'), h('span', null, 'Sau lưng')),
+        h('p', null, 'Y phục và binh khí sẽ thay đổi theo trang bị trong hành trình.')),
+      h('div', { class: 'customizer-controls' },
+        h('section', { class: 'customizer-section' },
+          h('header', null, h('span', null, '01'), h('div', null, h('b', null, 'Dáng người'), h('small', null, 'Chọn cách xưng hô trong thế giới'))),
+          h('div', { class: 'customizer-segment', role: 'group', 'aria-label': 'Giới tính' }, (['nam', 'nu'] as const).map((g) => h('button', {
+            type: 'button', class: this.gender === g ? 'on' : '', 'aria-pressed': String(this.gender === g),
+            onclick: () => choose(() => { this.gender = g; }),
+          }, g === 'nam' ? 'Nam tu' : 'Nữ tu')))),
+        h('section', { class: 'customizer-section' },
+          h('header', null, h('span', null, '02'), h('div', null, h('b', null, 'Kiểu tóc'), h('small', null, 'Sáu kiểu phát quan và búi tóc'))),
+          h('div', { class: 'hair-style-grid', role: 'group', 'aria-label': 'Kiểu tóc' }, CUSTOM_HAIR_STYLES.map((style) => {
+            const styleLook = customLook(this.gender, this.hair, style.id, this.skinTone, this.eyeColor);
+            return h('button', {
+              type: 'button', class: this.hairStyle === style.id ? 'on' : '', 'aria-pressed': String(this.hairStyle === style.id),
+              onclick: () => choose(() => { this.hairStyle = style.id; }),
+            }, h('img', { src: drawnBust(styleLook, 72), alt: '' }), h('span', null, style.label));
+          })),
+          h('label', null, 'Màu tóc'), swatches('Màu tóc', HAIR_COLORS, this.hair, (i) => { this.hair = i; })),
+        h('section', { class: 'customizer-section customizer-face' },
+          h('header', null, h('span', null, '03'), h('div', null, h('b', null, 'Khuôn mặt'), h('small', null, 'Sắc da và màu mắt'))),
+          h('label', null, 'Sắc da'), swatches('Sắc da', SKIN_TONES, this.skinTone, (i) => { this.skinTone = i; }),
+          h('label', null, 'Màu mắt'), swatches('Màu mắt', EYE_COLORS, this.eyeColor, (i) => { this.eyeColor = i; })),
+        h('div', { class: 'customizer-outfit-note' }, h('span', null, '衣'), h('div', null, h('b', null, 'Y phục nhập môn'), h('small', null, 'Áo vải Thanh Hà · thay đổi khi trang bị y phục mới')))));
 
     return h('div', null,
-      h('div', { class: 'look-grid', role: 'radiogroup', 'aria-label': 'Ngoại hình' }, classCard, customCard),
+      modeSwitch,
+      this.look === 'class' ? classPreview : customPreview,
       h('p', { class: 'muted small center' }, 'Ngoại hình không ảnh hưởng sức mạnh. Đổi lại bất cứ lúc nào trong game: phím K → Ngoại hình trường phái.'),
       this.nav(() => { this.step = 0; this.render(); }, 'Tiếp: Đạo hiệu →', () => { this.step = 2; this.render(); }));
   }
@@ -607,7 +637,7 @@ export class TitleScreen {
     const cls = CLASSES[this.classId];
     const art = CLASS_ART[this.classId];
     const tech = TECHNIQUES[cls.technique]!;
-    const look = customLook(this.gender, this.hair);
+    const look = customLook(this.gender, this.hair, this.hairStyle, this.skinTone, this.eyeColor);
     const portrait = this.look === 'class' ? classPortrait(this.classId) : drawnBust(look);
     const input = h('input', {
       class: 'field big', id: 'char-name', maxlength: '24', value: this.name, placeholder: 'Ví dụ: Lâm Phong',
@@ -668,6 +698,9 @@ export class TitleScreen {
         name, classId: this.classId, look: this.look,
         gender: this.look === 'class' ? 'nam' : this.gender,
         hairColor: this.look === 'class' ? 0 : this.hair,
+        hairStyle: this.look === 'class' ? undefined : this.hairStyle,
+        skinTone: this.look === 'class' ? undefined : this.skinTone,
+        eyeColor: this.look === 'class' ? undefined : this.eyeColor,
       });
     } catch (e) {
       this.busy = false;

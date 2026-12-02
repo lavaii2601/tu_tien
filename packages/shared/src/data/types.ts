@@ -174,6 +174,7 @@ export type HeldItem = WeaponKind | 'cung' | 'giao' | 'none' | 'hoe' | 'book';
 export interface HumanoidLook {
   gender: 'nam' | 'nu';
   skin?: string;
+  eye?: string;
   hair: string;
   hairStyle: HairStyle;
   robe: string;

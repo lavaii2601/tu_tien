@@ -183,6 +183,92 @@ button.link { background: none; border: 0; padding: 0; color: var(--gold-2); cur
 .look-controls button.opt { color: var(--text); font-family: var(--serif); }
 .look-controls button.swatch { padding: 0; }
 
+/* Detailed custom appearance studio. */
+.look-mode-switch {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 280px)); justify-content: center; gap: 10px; margin: 2px auto 14px;
+}
+.look-mode-switch > button {
+  display: flex; align-items: center; gap: 11px; padding: 9px 13px; border: 1px solid rgba(201, 164, 92, .22); border-radius: 8px;
+  color: var(--muted); background: rgba(0, 0, 0, .28); font-family: var(--serif); text-align: left; cursor: pointer;
+}
+.look-mode-switch > button:hover { border-color: rgba(232, 200, 114, .58); color: var(--parchment); }
+.look-mode-switch > button.on { border-color: var(--gold-2); color: var(--parchment); background: linear-gradient(135deg, rgba(201, 164, 92, .17), rgba(0, 0, 0, .32)); }
+.look-mode-switch .mode-icon {
+  display: grid; place-items: center; width: 38px; height: 38px; flex: none; border: 1px solid currentColor; border-radius: 50%;
+  color: var(--gold-2); font-family: var(--cjk); font-size: 20px;
+}
+.look-mode-switch b, .look-mode-switch small { display: block; }
+.look-mode-switch b { font-size: 15px; }
+.look-mode-switch small { margin-top: 2px; color: var(--muted); font-size: 12px; }
+
+.look-class-showcase {
+  --accent: var(--gold); display: grid; grid-template-columns: minmax(220px, 38%) 1fr; align-items: center; max-width: 780px; min-height: 310px;
+  margin: 0 auto 10px; padding: 10px 28px 14px; overflow: hidden; border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); border-radius: 12px;
+  background: radial-gradient(circle at 20% 52%, color-mix(in srgb, var(--accent) 24%, transparent), transparent 38%), linear-gradient(120deg, rgba(0, 0, 0, .46), rgba(32, 25, 18, .62));
+}
+.look-class-showcase .look-figure { width: 100%; height: 280px; }
+.look-class-showcase h2 { margin: 2px 0 8px; color: var(--accent); font-size: 30px; }
+.look-class-showcase p { max-width: 430px; line-height: 1.55; }
+
+.customizer-shell {
+  display: grid; grid-template-columns: minmax(250px, 31%) minmax(0, 1fr); gap: 14px; max-width: 960px; margin: 0 auto 10px;
+}
+.customizer-preview, .customizer-controls {
+  border: 1px solid rgba(201, 164, 92, .22); border-radius: 12px; background: rgba(0, 0, 0, .29);
+}
+.customizer-preview {
+  position: relative; overflow: hidden; display: grid; justify-items: center; align-content: start; min-height: 470px; padding: 16px 14px 12px;
+  background: radial-gradient(circle at 50% 43%, rgba(112, 129, 173, .27), transparent 36%), linear-gradient(180deg, rgba(37, 36, 48, .88), rgba(10, 9, 12, .94));
+}
+.customizer-preview::after {
+  content: ''; position: absolute; left: 12%; right: 12%; bottom: 62px; height: 30px; border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(164, 178, 230, .2), transparent 68%); filter: blur(4px);
+}
+.customizer-kicker { color: var(--gold-2); font-size: 12px; font-weight: 700; letter-spacing: .18em; }
+.customizer-figure { position: relative; z-index: 1; height: 348px; display: grid; place-items: center; margin-top: 4px; }
+.customizer-figure .custom-figure { height: 330px; width: auto; }
+.customizer-view-label { display: grid; grid-template-columns: 1fr 1fr; width: min(230px, 100%); color: var(--muted); font-size: 12px; text-align: center; }
+.customizer-preview p { position: relative; z-index: 1; margin: 12px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; text-align: center; }
+
+.customizer-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-content: start; padding: 12px; }
+.customizer-section { padding: 11px; border: 1px solid rgba(201, 164, 92, .14); border-radius: 9px; background: rgba(255, 255, 255, .018); }
+.customizer-section:nth-child(2) { grid-column: 1 / -1; }
+.customizer-section header { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
+.customizer-section header > span {
+  display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; color: #19130b; background: var(--gold-2); font-size: 11px; font-weight: 700;
+}
+.customizer-section header b, .customizer-section header small { display: block; }
+.customizer-section header b { color: var(--parchment); font-size: 14px; }
+.customizer-section header small { margin-top: 1px; color: var(--muted); font-size: 11px; }
+.customizer-section > label { display: block; margin: 9px 0 6px; color: var(--muted); font-size: 12px; }
+.customizer-segment { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.customizer-segment button {
+  padding: 7px; border: 1px solid var(--line); border-radius: 6px; color: var(--muted); background: rgba(0, 0, 0, .22); font-family: var(--serif); cursor: pointer;
+}
+.customizer-segment button.on { border-color: var(--gold-2); color: #fff2c9; background: rgba(201, 164, 92, .16); }
+.hair-style-grid { display: grid; grid-template-columns: repeat(6, minmax(70px, 1fr)); gap: 6px; }
+.hair-style-grid button {
+  min-width: 0; padding: 4px 4px 6px; border: 1px solid rgba(201, 164, 92, .18); border-radius: 7px; color: var(--muted);
+  background: rgba(0, 0, 0, .24); font-family: var(--serif); font-size: 11px; cursor: pointer;
+}
+.hair-style-grid button:hover, .hair-style-grid button.on { border-color: var(--gold-2); color: var(--parchment); }
+.hair-style-grid button.on { background: rgba(201, 164, 92, .12); box-shadow: inset 0 -2px var(--gold); }
+.hair-style-grid img { display: block; width: 58px; height: 58px; max-width: 100%; margin: 0 auto 3px; border-radius: 50%; object-fit: cover; background: radial-gradient(circle, rgba(255, 255, 255, .12), transparent 70%); }
+.customizer-swatches { display: flex; flex-wrap: wrap; gap: 7px; }
+.customizer-swatch {
+  --swatch: #fff; width: 27px; height: 27px; padding: 0; border: 2px solid rgba(255, 255, 255, .18); border-radius: 50%;
+  background: var(--swatch); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .2); cursor: pointer;
+}
+.customizer-swatch:hover { transform: translateY(-1px); }
+.customizer-swatch.on { border-color: var(--gold-2); box-shadow: 0 0 0 2px #1b1510, 0 0 0 3px var(--gold-2); }
+.customizer-outfit-note {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; padding: 9px 11px; border: 1px dashed rgba(201, 164, 92, .25); border-radius: 8px; color: var(--muted);
+}
+.customizer-outfit-note > span { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; color: var(--gold-2); background: rgba(201, 164, 92, .11); font-family: var(--cjk); }
+.customizer-outfit-note b, .customizer-outfit-note small { display: block; }
+.customizer-outfit-note b { color: var(--parchment); font-size: 13px; }
+.customizer-outfit-note small { margin-top: 2px; font-size: 11px; }
+
 .name-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 26px; align-items: start; max-width: 880px; margin: 0 auto; }
 .name-form label { display: block; font-size: 13px; color: var(--muted); letter-spacing: 0.08em; margin-bottom: 6px; }
 input.field.big { width: 100%; font-size: 20px; padding: 10px 12px; }
@@ -200,10 +286,20 @@ input.field.big { width: 100%; font-size: 20px; padding: 10px 12px; }
 @media (max-width: 1100px) {
   .create-grid { grid-template-columns: 190px minmax(0, 1fr); }
   .class-info { grid-column: 1 / -1; }
+  .customizer-shell { grid-template-columns: 240px minmax(0, 1fr); }
+  .hair-style-grid { grid-template-columns: repeat(3, minmax(70px, 1fr)); }
 }
 @media (max-width: 720px) {
   .title-shell { padding: 12px; }
   .create-grid, .look-grid, .name-grid { grid-template-columns: minmax(0, 1fr); }
   .class-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .steps li + li::before { width: 14px; }
+  .look-mode-switch, .customizer-shell, .look-class-showcase { grid-template-columns: minmax(0, 1fr); }
+  .look-mode-switch { gap: 6px; }
+  .customizer-preview { min-height: 380px; }
+  .customizer-figure { height: 290px; }
+  .customizer-figure .custom-figure { height: 280px; }
+  .customizer-controls { grid-template-columns: minmax(0, 1fr); }
+  .customizer-section, .customizer-section:nth-child(2), .customizer-outfit-note { grid-column: 1; }
+  .look-class-showcase { padding: 10px 16px 18px; text-align: center; }
 }

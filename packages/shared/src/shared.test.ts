@@ -104,10 +104,18 @@ describe('character classes', () => {
 
   it('custom look keeps gender/hair and no class illustration; Ma Tu starts with Ma Khí', async () => {
     const { newCharacter } = await import('./index.js');
-    const custom = newCharacter({ name: 'Nữ Hiệp', classId: 'yTu', look: 'custom', gender: 'nu', hairColor: 4 });
+    const custom = newCharacter({
+      name: 'Nữ Hiệp', classId: 'yTu', look: 'custom', gender: 'nu', hairColor: 10,
+      hairStyle: 'twin', skinTone: 3, eyeColor: 4,
+    });
     expect(custom.character.look).toBe('custom');
     expect(custom.character.classAppearance).toBeUndefined();
     expect(custom.character.gender).toBe('nu');
+    expect(custom.character.hairColor).toBe(10);
+    expect(custom.character.hairStyle).toBe('twin');
+    expect(custom.character.skinTone).toBe(3);
+    expect(custom.character.eyeColor).toBe(4);
+    expect(parseSave(JSON.parse(JSON.stringify(custom))).ok).toBe(true);
     const ma = newCharacter({ name: 'Huyết', classId: 'maTu', look: 'class', gender: 'nam', hairColor: 0 });
     expect(ma.daoTam.maKhi).toBe(15);
     expect(ma.daoTam.hacDao).toBe(5);

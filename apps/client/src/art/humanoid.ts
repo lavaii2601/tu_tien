@@ -213,8 +213,9 @@ function face(g: Ctx, look: HumanoidLook, x: number, y: number, r: number, pose:
     line(g, x + 1.4, eyeY + 0.6, x + 3.2, eyeY - 0.8, '#2a1a14', 0.9);
   } else {
     const eyeH = look.gender === 'nu' ? 1.65 : 1.45;
-    ellipse(g, x - 2.7, eyeY, 1.25, eyeH, '#3a2b2a');
-    ellipse(g, x + 2.7, eyeY, 1.25, eyeH, '#3a2b2a');
+    const eye = look.eye ?? '#3a2b2a';
+    ellipse(g, x - 2.7, eyeY, 1.25, eyeH, eye);
+    ellipse(g, x + 2.7, eyeY, 1.25, eyeH, eye);
     circle(g, x - 3.05, eyeY - 0.45, 0.34, '#ffffff');
     circle(g, x + 2.35, eyeY - 0.45, 0.34, '#ffffff');
   }

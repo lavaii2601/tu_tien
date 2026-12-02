@@ -3,14 +3,30 @@ import {
   type ClassAppearanceId, type Condition, type ConditionContext, type FlagValue, type HumanoidLook, type ItemDef, type NotifyKind, type SaveData,
 } from '@tmvd/shared';
 
-export const HAIR_COLORS = ['#161212', '#3a2a1e', '#5a3a24', '#8a6a4a', '#c8c0b0', '#2a2a3a', '#6a2a22', '#e8e0d0'];
+export const HAIR_COLORS = ['#161212', '#34251f', '#594139', '#5a5561', '#4d5278', '#7775a5', '#d9d4db', '#e6d7c5', '#d4a65d', '#7e3e37', '#b17888', '#eee8dc'];
+export const SKIN_TONES = ['#f4ddcf', '#efd0bd', '#e8bea8', '#dca88f', '#c98f72', '#a96f54'];
+export const EYE_COLORS = ['#5b3a2e', '#8b5d2e', '#5e7651', '#617ca8', '#765a98', '#9b4b57'];
+export const CUSTOM_HAIR_STYLES = [
+  { id: 'long', label: 'Tóc dài' },
+  { id: 'crown', label: 'Quan phát' },
+  { id: 'bun', label: 'Búi cao' },
+  { id: 'tail', label: 'Đuôi ngựa' },
+  { id: 'twin', label: 'Song hoàn' },
+  { id: 'short', label: 'Tóc ngắn' },
+] as const;
+export type CustomHairStyle = (typeof CUSTOM_HAIR_STYLES)[number]['id'];
 
 /** Drawn player look — shared by the game and the character-creation preview. */
-export function buildPlayerLook(gender: 'nam' | 'nu', hairColor: number, [robe, robe2]: readonly [string, string] | string[], weaponKind: string): HumanoidLook {
+export function buildPlayerLook(
+  gender: 'nam' | 'nu', hairColor: number, [robe, robe2]: readonly [string, string] | string[], weaponKind: string,
+  hairStyle: CustomHairStyle = gender === 'nam' ? 'crown' : 'long', skinTone = 2, eyeColor = 0,
+): HumanoidLook {
   return {
     gender,
+    skin: SKIN_TONES[skinTone] ?? SKIN_TONES[2]!,
+    eye: EYE_COLORS[eyeColor] ?? EYE_COLORS[0]!,
     hair: HAIR_COLORS[hairColor] ?? HAIR_COLORS[0]!,
-    hairStyle: gender === 'nam' ? 'crown' : 'long',
+    hairStyle,
     robe: robe!, robe2: robe2!, sash: robe2!,
     held: (weaponKind === 'quyen' ? 'none' : weaponKind) as HumanoidLook['held'],
     build: 'normal',
@@ -116,7 +132,10 @@ export class GameSession {
   /** The player's current humanoid look (gender, hair, equipped robe & weapon). */
   playerLook(): HumanoidLook {
     const c = this.state.character;
-    return buildPlayerLook(c.gender, c.hairColor, this.equipment.robeColors(), this.equipment.weaponKind());
+    return buildPlayerLook(
+      c.gender, c.hairColor, this.equipment.robeColors(), this.equipment.weaponKind(),
+      c.hairStyle, c.skinTone, c.eyeColor,
+    );
   }
 
   /** Class illustration (id) or "follow main technique" (undefined). Leaves the custom look. */
@@ -130,13 +149,17 @@ export class GameSession {
     this.requestAutosave();
   }
 
-  /** Switch to the drawn look with the given gender and hair colour (index into HAIR_COLORS). */
-  setCustomLook(gender: 'nam' | 'nu', hairColor: number): void {
+  /** Switch to the drawn look with the selected face and hair details. */
+  setCustomLook(gender: 'nam' | 'nu', hairColor: number, hairStyle: CustomHairStyle, skinTone: number, eyeColor: number): void {
     const character = this.state.character;
-    if (character.look === 'custom' && character.gender === gender && character.hairColor === hairColor) return;
+    if (character.look === 'custom' && character.gender === gender && character.hairColor === hairColor
+      && character.hairStyle === hairStyle && character.skinTone === skinTone && character.eyeColor === eyeColor) return;
     character.look = 'custom';
     character.gender = gender;
     character.hairColor = hairColor;
+    character.hairStyle = hairStyle;
+    character.skinTone = skinTone;
+    character.eyeColor = eyeColor;
     this.bus.emit('appearance:changed', {});
     this.requestAutosave();
   }

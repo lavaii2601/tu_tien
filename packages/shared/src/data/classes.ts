@@ -83,6 +83,9 @@ export interface NewCharacterOptions {
   look: 'class' | 'custom';
   gender: 'nam' | 'nu';
   hairColor: number;
+  hairStyle?: 'bun' | 'long' | 'tail' | 'twin' | 'crown' | 'short';
+  skinTone?: number;
+  eyeColor?: number;
 }
 
 /**
@@ -97,6 +100,11 @@ export function newCharacter(o: NewCharacterOptions): SaveData {
   c.classId = cls.id;
   c.look = o.look;
   if (o.look === 'class') c.classAppearance = cls.id;
+  else {
+    c.hairStyle = o.hairStyle ?? (o.gender === 'nam' ? 'crown' : 'long');
+    c.skinTone = o.skinTone ?? 2;
+    c.eyeColor = o.eyeColor ?? 0;
+  }
   if (tech) {
     save.techniques.learned[tech.id] = 1;
     save.techniques.main = tech.id;

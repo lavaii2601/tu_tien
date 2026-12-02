@@ -39,7 +39,10 @@ export const SaveSchema = z.object({
   character: z.object({
     name: z.string().min(1).max(24),
     gender: z.enum(['nam', 'nu']),
-    hairColor: z.number().int().min(0).max(7),
+    hairColor: z.number().int().min(0).max(11),
+    hairStyle: z.enum(['bun', 'long', 'tail', 'twin', 'crown', 'short']).optional(),
+    skinTone: z.number().int().min(0).max(5).optional(),
+    eyeColor: z.number().int().min(0).max(5).optional(),
     classAppearance: z.enum(CLASS_APPEARANCE_IDS).optional(),
     /** School chosen at character creation (grants its starting technique). Absent on older saves. */
     classId: z.enum(CLASS_IDS).optional(),
@@ -122,6 +125,9 @@ export interface SaveSummary {
   appearance?: {
     gender: 'nam' | 'nu';
     hairColor: number;
+    hairStyle?: 'bun' | 'long' | 'tail' | 'twin' | 'crown' | 'short';
+    skinTone?: number;
+    eyeColor?: number;
     classAppearance?: ClassAppearanceId;
     look?: 'class' | 'custom';
     mainTechnique: string | null;
@@ -142,6 +148,9 @@ export function summarizeSave(s: SaveData): SaveSummary {
     appearance: {
       gender: c.gender,
       hairColor: c.hairColor,
+      ...(c.hairStyle ? { hairStyle: c.hairStyle } : {}),
+      ...(c.skinTone !== undefined ? { skinTone: c.skinTone } : {}),
+      ...(c.eyeColor !== undefined ? { eyeColor: c.eyeColor } : {}),
       ...(c.classAppearance ? { classAppearance: c.classAppearance } : {}),
       ...(c.look ? { look: c.look } : {}),
       mainTechnique: s.techniques.main,
