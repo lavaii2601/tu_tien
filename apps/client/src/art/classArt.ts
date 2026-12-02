@@ -15,6 +15,7 @@ import nguSprites from './assets/nguThu-sprites.webp';
 import nguPortrait from './assets/nguThu-portrait.webp';
 import maSprites from './assets/maTu-sprites.webp';
 import maPortrait from './assets/maTu-portrait.webp';
+import maKeyArt from './assets/maTu-keyart.png';
 import loiSprites from './assets/loiTu-sprites.webp';
 import loiPortrait from './assets/loiTu-portrait.webp';
 import ghostSprites from './assets/honLinh-sprites.webp';
@@ -39,6 +40,11 @@ interface ClassArt {
   atlas: string;
   portrait: string;
   expressions?: Partial<Record<PortraitMood, string>>;
+  keyArt?: string;
+  epithet?: string;
+  quote?: string;
+  tags?: readonly string[];
+  signature?: { name: string; detail: string };
 }
 
 export const CLASS_ART: Record<ClassAppearanceId, ClassArt> = {
@@ -48,7 +54,22 @@ export const CLASS_ART: Record<ClassAppearanceId, ClassArt> = {
   yTu: { name: 'Y Tu', detail: 'Dược nang, lò đan và linh lực sen xanh.', accent: '#acf0bb', texture: 'player-yTu', atlas: ySprites, portrait: yPortrait },
   tranTu: { name: 'Trận Tu', detail: 'Trận kỳ, phù văn và kết giới ngọc lam.', accent: '#86f2e4', texture: 'player-tranTu', atlas: tranSprites, portrait: tranPortrait },
   nguThu: { name: 'Ngự Thú', detail: 'Linh tiêu, chuông triệu hồi và linh thú lam.', accent: '#9ddbec', texture: 'player-nguThu', atlas: nguSprites, portrait: nguPortrait },
-  maTu: { name: 'Ma Tu', detail: 'Giáp đen viền vàng, sừng đỏ và huyết ảnh.', accent: '#ff8c9c', texture: 'player-maTu', atlas: maSprites, portrait: maPortrait },
+  maTu: {
+    name: 'Ma Tu',
+    detail: 'Dẫn ma khí nhập kiếm, đổi sinh lực lấy sát thương bùng nổ và khống chế chiến trường.',
+    accent: '#c789ff',
+    texture: 'player-maTu',
+    atlas: maSprites,
+    portrait: maPortrait,
+    keyArt: maKeyArt,
+    epithet: 'Tử Viêm Kiếm Chủ',
+    quote: 'Một niệm thành ma — vạn pháp cúi đầu.',
+    tags: ['Cận chiến', 'Bạo phát', 'Hút sinh lực'],
+    signature: {
+      name: 'Ma Diễm Phệ Hồn',
+      detail: 'Đòn đánh tích Ma Ý. Khi đầy, kỹ năng kế tiếp thiêu đốt sinh lực để cường hóa sát thương và hồi phục theo mục tiêu trúng đòn.',
+    },
+  },
   loiTu: { name: 'Lôi Tu', detail: 'Pháp y lam tím và lôi ấn sắc tử điện.', accent: '#cfabff', texture: 'player-loiTu', atlas: loiSprites, portrait: loiPortrait },
   honLinh: { name: 'Hồn Linh', detail: 'Tóc bạch kim, pháp y tím và linh hỏa lơ lửng.', accent: '#d6c2ff', texture: 'player-honLinh', atlas: ghostSprites, portrait: ghostPortrait },
   hoLy: { name: 'Hồ Ly', detail: 'Tai cáo, đuôi bạc và hồ hỏa tím.', accent: '#c5a9fd', texture: 'player-hoLy', atlas: foxSprites, portrait: foxPortrait },

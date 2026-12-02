@@ -241,13 +241,29 @@ export class SkillPanel extends Panel {
     }
     options.append(customOption);
     const followsTechnique = equipped !== null && !override;
+    const featured = Boolean(art.keyArt);
     body.append(
-      h('div', { class: 'class-preview', style: { borderColor: art.accent } },
-        h('div', { class: 'class-preview-art', style: { backgroundImage: `url("${art.atlas}")` }, 'aria-hidden': 'true' }),
+      h('div', {
+        class: `class-preview${featured ? ' class-preview-featured' : ''}`,
+        style: { borderColor: art.accent, '--class-accent': art.accent },
+      },
+        h('div', {
+          class: `class-preview-art${featured ? ' key-art' : ''}`,
+          style: { backgroundImage: `url("${art.keyArt ?? art.atlas}")` },
+          'aria-hidden': 'true',
+        }),
         h('div', { class: 'class-preview-copy' },
+          art.epithet ? h('div', { class: 'class-preview-kicker' }, art.epithet) : null,
           h('h3', { style: { color: art.accent } }, art.name),
+          art.quote ? h('p', { class: 'class-preview-quote' }, art.quote) : null,
+          art.tags ? h('div', { class: 'class-preview-tags' }, art.tags.map((tag) => h('span', null, tag))) : null,
           h('p', null, art.detail),
-          h('p', { class: 'muted' }, equipped ? `Đang dùng: ${CLASS_ART[equipped].name}${override ? '' : ' · Theo chủ tu'}` : 'Đang dùng ngoại hình tùy chỉnh.'))),
+          art.signature ? h('div', { class: 'class-signature' },
+            h('span', { class: 'class-signature-glyph', 'aria-hidden': 'true' }, '魔'),
+            h('div', null, h('b', null, art.signature.name), h('p', null, art.signature.detail))) : null,
+          h('p', { class: 'class-preview-status' },
+            h('span', { 'aria-hidden': 'true' }, equipped === selection ? '●' : '○'),
+            equipped ? `Đang dùng: ${CLASS_ART[equipped].name}${override ? '' : ' · Theo chủ tu'}` : 'Đang dùng ngoại hình tùy chỉnh.'))),
       options,
       h('p', { class: 'class-note muted' }, 'Ngoại hình này sẽ dùng bộ công pháp và kỹ năng bạn đã trang bị.'),
       h('div', { class: 'class-actions' },
