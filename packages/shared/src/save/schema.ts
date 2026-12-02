@@ -3,6 +3,7 @@ import { REALMS, type RealmId, levelOf } from '../rules/realms.js';
 import { SPIRIT_ROOT_IDS, type SpiritRootId } from '../rules/spiritRoots.js';
 import { DAO_TAM_AXES, FACTION_IDS } from '../rules/daoTam.js';
 import { playerBaseStats } from '../rules/stats.js';
+import { DollSchema, type DollData } from './doll.js';
 
 /**
  * Save format — the single persistent contract between client, local storage and the server.
@@ -48,6 +49,8 @@ export const SaveSchema = z.object({
     classId: z.enum(CLASS_IDS).optional(),
     /** 'custom' = drawn look from gender + hair colour; 'class' or absent = class illustration rules. */
     look: z.enum(['class', 'custom']).optional(),
+    /** Ma Tu hand-painted paper doll, used when look = 'custom' and classId = 'maTu'. */
+    doll: DollSchema.optional(),
     spiritRoot: z.enum(ROOT_IDS).nullable(),
     realm: z.enum(REALM_IDS),
     stage: z.number().int().min(0).max(3),
@@ -128,6 +131,7 @@ export interface SaveSummary {
     hairStyle?: 'bun' | 'long' | 'tail' | 'twin' | 'crown' | 'short';
     skinTone?: number;
     eyeColor?: number;
+    doll?: DollData;
     classAppearance?: ClassAppearanceId;
     look?: 'class' | 'custom';
     mainTechnique: string | null;
@@ -151,6 +155,7 @@ export function summarizeSave(s: SaveData): SaveSummary {
       ...(c.hairStyle ? { hairStyle: c.hairStyle } : {}),
       ...(c.skinTone !== undefined ? { skinTone: c.skinTone } : {}),
       ...(c.eyeColor !== undefined ? { eyeColor: c.eyeColor } : {}),
+      ...(c.doll ? { doll: c.doll } : {}),
       ...(c.classAppearance ? { classAppearance: c.classAppearance } : {}),
       ...(c.look ? { look: c.look } : {}),
       mainTechnique: s.techniques.main,

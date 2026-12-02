@@ -1,6 +1,7 @@
 import { BASIC_ATTACKS, DODGE, getItem, getSkill, type BasicHit, type HumanoidLook, type SkillDef, type Stats } from '@tmvd/shared';
 import Phaser from 'phaser';
 import { activeClassAppearance, type ClassPose } from '../../art/classArt';
+import { playerDoll } from '../../art/maTuDoll';
 import { CLASS_MOTION, motionActionFrame, motionFrame, type ClassMotion, type MotionClipName } from '../../art/classMotion';
 import { toScreen } from '../../core/iso';
 import { elementTint, type HitInfo } from '../combat/CombatSystem';
@@ -79,7 +80,9 @@ export class Player extends Actor {
 
   refreshLook(): void {
     const appearance = activeClassAppearance(this.session.state);
-    const art = appearance ? this.world.tex.classSprite(appearance) : null;
+    // Ma Tu custom look: the hand-painted paper doll (front/back images, walk bob from 'player-art').
+    const doll = playerDoll(this.session.state);
+    const art = doll ? this.world.tex.dollSprite(doll) : appearance ? this.world.tex.classSprite(appearance) : null;
     const look = this.look();
     const key = art?.key ?? JSON.stringify(look);
     if (key === this.lookKey) return;

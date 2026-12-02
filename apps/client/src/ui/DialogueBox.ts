@@ -1,6 +1,7 @@
 import { NPCS } from '@tmvd/shared';
 import { portraitUrl } from '../art/portrait';
 import { activeClassAppearance, classPortrait } from '../art/classArt';
+import { dollPortrait, dollReady, playerDoll } from '../art/maTuDoll';
 import { clear, h } from './dom';
 import type { UIManager } from './UIManager';
 
@@ -42,7 +43,8 @@ export class DialogueBox {
       } else if (v.speaker === s.state.character.name) {
         const look = s.playerLook();
         const appearance = activeClassAppearance(s.state);
-        src = appearance ? classPortrait(appearance) : portraitUrl(`player:${JSON.stringify(look)}`, look);
+        const doll = dollReady() ? playerDoll(s.state) : null;
+        src = appearance ? classPortrait(appearance) : (doll && dollPortrait(doll)) || portraitUrl(`player:${JSON.stringify(look)}`, look);
       }
       avatar = h('div', { class: 'who' },
         h('div', { class: 'av' }, src ? h('img', { src, alt: '', style: { width: '100%', height: '100%' } }) : GLYPH_SPEAKERS[v.speaker] ?? v.speaker.slice(0, 1)),

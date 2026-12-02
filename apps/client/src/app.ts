@@ -1,5 +1,6 @@
 import { newCharacter, parseSave, type NewCharacterOptions, type SaveData } from '@tmvd/shared';
 import type Phaser from 'phaser';
+import { loadDoll, playerDoll } from './art/maTuDoll';
 import { SaveService } from './modules/save/SaveService';
 import { GameSession } from './session/GameSession';
 import { UIManager } from './ui/UIManager';
@@ -41,6 +42,7 @@ class App {
     const save = useBackup ? backup : parsed.save;
     this.saves.saveLocal(slot, save);
     this.saves.setCloudLink(slot, id);
+    if (playerDoll(save)) await loadDoll().catch(() => undefined); // else the drawn look stands in
     const session = this.start(save, slot, { id, version: r.version });
     if (useBackup) void session.saveNow(true);
   }
@@ -51,6 +53,7 @@ class App {
     const slot = this.saves.cacheSlot(r.id);
     this.saves.saveLocal(slot, save);
     this.saves.setCloudLink(slot, r.id);
+    if (playerDoll(save)) await loadDoll().catch(() => undefined);
     this.start(save, slot, { id: r.id, version: r.version });
   }
 

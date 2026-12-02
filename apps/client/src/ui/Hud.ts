@@ -1,6 +1,7 @@
 import { CLASSES, GROUND, REALMS, STATUSES, TANG_TIEN_CHAMBERS, ZONE_DEFS, getItem, getSkill, realmIndex, tangTienChamberAt } from '@tmvd/shared';
 import { iconUrl } from '../art/icons';
 import { drawnBust } from '../art/lookPreview';
+import { dollPortrait, dollReady, playerDoll } from '../art/maTuDoll';
 import { activeClassAppearance, CLASS_ART, classPortrait, type PortraitMood } from '../art/classArt';
 import { isVoid } from '../art/tiles';
 import { SKILL_KEY_LABELS } from '../config';
@@ -262,11 +263,13 @@ export class Hud {
       this.portraitFrame.style.setProperty('--portrait-accent', art.accent);
     } else {
       // Re-derive when the drawn look changes (custom gender/hair can be edited in-game).
-      const look = s.playerLook();
-      const lookKey = `player:${JSON.stringify(look)}`;
+      // Ma Tu paper doll, else the drawn look.
+      const doll = dollReady() ? playerDoll(s.state) : null;
+      const look = doll ? null : s.playerLook();
+      const lookKey = doll ? `doll:${JSON.stringify(doll)}` : `player:${JSON.stringify(look)}`;
       if (lookKey !== this.fallbackKey) {
         this.fallbackKey = lookKey;
-        this.fallbackPortrait = drawnBust(look);
+        this.fallbackPortrait = doll ? dollPortrait(doll) : drawnBust(look!);
       }
       picture = this.fallbackPortrait;
       this.portraitFrame.title = '';

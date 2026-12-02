@@ -121,3 +121,18 @@ describe('character classes', () => {
     expect(ma.daoTam.hacDao).toBe(5);
   });
 });
+
+describe('Ma Tu paper doll', () => {
+  it('is saved for Ma Tu custom looks only and validated by the schema', async () => {
+    const { newCharacter, DEFAULT_DOLL } = await import('./index.js');
+    const doll = { ...DEFAULT_DOLL, hair: 7, hairColor: 9, head: 'crown' as const, held: 'fan' as const };
+    const ma = newCharacter({ name: 'Huyết Ảnh', classId: 'maTu', look: 'custom', gender: 'nu', hairColor: 0, doll });
+    expect(ma.character.doll).toEqual(doll);
+    expect(parseSave(JSON.parse(JSON.stringify(ma))).ok).toBe(true);
+    const kiem = newCharacter({ name: 'Kiếm', classId: 'kiemTu', look: 'custom', gender: 'nam', hairColor: 0, doll });
+    expect(kiem.character.doll).toBeUndefined();
+    const bad = JSON.parse(JSON.stringify(ma));
+    bad.character.doll.hair = 99;
+    expect(parseSave(bad).ok).toBe(false);
+  });
+});

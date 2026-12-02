@@ -79,6 +79,8 @@ Mỗi phái tặng **công pháp khởi đầu** (tầng 1, kỹ năng đầu g�
 
 Khi nhập Thanh Vân Tông, danh sách công pháp miễn phí ẩn công pháp người chơi đã có, nên phái trùng (Kiếm Tu, Thể Tu, Pháp Tu) vẫn được chọn một công pháp khác.
 
+**Tùy tạo dung mạo Ma Tu**: Ma Tu chọn "Tùy tạo dung mạo" sẽ ghép nhân vật từ bộ phận vẽ tay — 8 kiểu tóc × 11 màu tóc, 6 sắc da, 6 đôi mắt, 8 kiểu mày, 8 khóe miệng, áo / hạ y / đai / giày (6 bộ, phối tự do), đồ đội đầu, trâm, áo choàng/khăn, vật đeo hông và vật cầm tay. Xem trước chính diện / sau lưng; trong game dùng đúng hình ghép (đi lại có nhún), đổi lại ở phím K.
+
 ## Linh căn
 
 | Linh căn | Tu luyện | Hướng build |

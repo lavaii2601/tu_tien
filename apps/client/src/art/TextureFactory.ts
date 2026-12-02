@@ -1,4 +1,4 @@
-import type { ClassAppearanceId, HumanoidLook, MonsterVisual, PropKind } from '@tmvd/shared';
+import type { ClassAppearanceId, DollData, HumanoidLook, MonsterVisual, PropKind } from '@tmvd/shared';
 import Phaser from 'phaser';
 import { ART_RES } from '../config';
 import { CFH, CFW, CREATURE_FRAMES, C_FOOT, drawCreatureSheet } from './creatures';
@@ -6,6 +6,7 @@ import { FX_TEXTURES, drawFxTexture } from './fx';
 import { FOOT_Y, HFH, HFW, HUMANOID_FRAMES, drawHumanoidSheet, lookHash } from './humanoid';
 import { drawProp, propTextureKey } from './props';
 import { CLASS_ART, CLASS_FRAME, CLASS_POSES } from './classArt';
+import { dollKey, dollReady, dollSheet } from './maTuDoll';
 import { VARIANTS, drawGroundTile } from './tiles';
 
 export interface SpriteInfo {
@@ -87,6 +88,18 @@ export class TextureFactory {
       });
     }
     return { key, originX: 0.5, originY: footY / height, kind: 'player-art' };
+  }
+
+  /** Ma Tu paper doll in the class-art frame format (front/back images under every pose name). */
+  dollSprite(d: DollData): SpriteInfo | null {
+    if (!dollReady()) return null;
+    const key = dollKey(d);
+    if (!this.textures.exists(key)) {
+      const { canvas, frames } = dollSheet(d);
+      const tex = this.textures.addCanvas(key, canvas);
+      if (tex) for (const [pose, cell] of Object.entries(frames)) tex.add(pose, 0, cell * CLASS_FRAME.width, 0, CLASS_FRAME.width, CLASS_FRAME.height);
+    }
+    return { key, originX: 0.5, originY: CLASS_FRAME.footY / CLASS_FRAME.height, kind: 'player-art' };
   }
 
   creature(v: MonsterVisual): SpriteInfo {

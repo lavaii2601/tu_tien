@@ -1,4 +1,5 @@
 import { createNewSave, type ClassId, type SaveData } from '../save/schema.js';
+import type { DollData } from '../save/doll.js';
 import { TECHNIQUES } from './techniques.js';
 
 /**
@@ -86,6 +87,8 @@ export interface NewCharacterOptions {
   hairStyle?: 'bun' | 'long' | 'tail' | 'twin' | 'crown' | 'short';
   skinTone?: number;
   eyeColor?: number;
+  /** Ma Tu custom look: the hand-painted paper doll. */
+  doll?: DollData;
 }
 
 /**
@@ -104,6 +107,7 @@ export function newCharacter(o: NewCharacterOptions): SaveData {
     c.hairStyle = o.hairStyle ?? (o.gender === 'nam' ? 'crown' : 'long');
     c.skinTone = o.skinTone ?? 2;
     c.eyeColor = o.eyeColor ?? 0;
+    if (o.doll && cls.id === 'maTu') c.doll = { ...o.doll };
   }
   if (tech) {
     save.techniques.learned[tech.id] = 1;

@@ -1,6 +1,6 @@
 import {
   NPCS, evalAll, getZone,
-  type ClassAppearanceId, type Condition, type ConditionContext, type FlagValue, type HumanoidLook, type ItemDef, type NotifyKind, type SaveData,
+  type ClassAppearanceId, type DollData, type Condition, type ConditionContext, type FlagValue, type HumanoidLook, type ItemDef, type NotifyKind, type SaveData,
 } from '@tmvd/shared';
 
 export const HAIR_COLORS = ['#161212', '#34251f', '#594139', '#5a5561', '#4d5278', '#7775a5', '#d9d4db', '#e6d7c5', '#d4a65d', '#7e3e37', '#b17888', '#eee8dc'];
@@ -163,6 +163,17 @@ export class GameSession {
     character.hairStyle = hairStyle;
     character.skinTone = skinTone;
     character.eyeColor = eyeColor;
+    this.bus.emit('appearance:changed', {});
+    this.requestAutosave();
+  }
+
+  /** Ma Tu custom look: the hand-painted paper doll (and how NPCs address the player). */
+  setDoll(doll: DollData, gender: 'nam' | 'nu'): void {
+    const character = this.state.character;
+    if (character.look === 'custom' && character.gender === gender && JSON.stringify(character.doll) === JSON.stringify(doll)) return;
+    character.look = 'custom';
+    character.gender = gender;
+    character.doll = { ...doll };
     this.bus.emit('appearance:changed', {});
     this.requestAutosave();
   }

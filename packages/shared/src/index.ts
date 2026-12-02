@@ -16,6 +16,7 @@ export * from './logic/conditions.js';
 export * from './logic/actions.js';
 
 export * from './save/schema.js';
+export * from './save/doll.js';
 
 export type * from './api/admin.js';
 export type * from './api/realtime.js';

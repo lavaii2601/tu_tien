@@ -1,7 +1,7 @@
 import {
   CLASS_APPEARANCE_IDS, CODEX_CATEGORIES, DAO_TAM_AXES, DAO_TAM_INFO, EQUIP_SLOTS, FACTIONS, FACTION_IDS, ITEMS, QUESTS, RARITY_INFO, REALMS,
   SPIRIT_ROOTS, STAT_INFO, STAGE_NAMES, favorTier, formatStat, getItem, getQuest, getShop, getSkill, levelOf, realmIndex,
-  type Action, type ClassAppearanceId, type CodexCategory, type StatKey,
+  DEFAULT_DOLL, type Action, type ClassAppearanceId, type CodexCategory, type DollData, type StatKey,
 } from '@tmvd/shared';
 import { activeClassAppearance, CLASS_ART } from '../art/classArt';
 import { drawnFigure } from '../art/lookPreview';
@@ -14,6 +14,7 @@ import {
   type CustomHairStyle,
 } from '../session/GameSession';
 import './appearance.css';
+import { MaTuDollEditor } from './MaTuDollEditor';
 import { bar, h, num } from './dom';
 import { Panel } from './Panel';
 import type { UIManager } from './UIManager';
@@ -225,7 +226,8 @@ export class SkillPanel extends Panel {
       },
     }, h('span', { class: 'class-option-custom', 'aria-hidden': 'true' }, '✎'), h('span', null, 'Tùy chỉnh'));
     if (selection === 'custom') {
-      this.renderCustomLook(body, equipped === null, options, customOption);
+      if (s.state.character.classId === 'maTu') this.renderDollLook(body, equipped === null, options, customOption);
+      else this.renderCustomLook(body, equipped === null, options, customOption);
       return;
     }
     const art = CLASS_ART[selection];
@@ -286,6 +288,46 @@ export class SkillPanel extends Panel {
   private customHairStyle: CustomHairStyle | null = null;
   private customSkinTone: number | null = null;
   private customEyeColor: number | null = null;
+
+  private dollEditor: MaTuDollEditor | null = null;
+  private dollDraft: { doll: DollData; gender: 'nam' | 'nu' } | null = null;
+
+  /** Ma Tu "Tùy chỉnh": the hand-painted paper doll editor; changes apply on "Áp dụng". */
+  private renderDollLook(body: HTMLElement, inUse: boolean, options: HTMLElement, customOption: HTMLElement): void {
+    const s = this.ui.session!;
+    const c = s.state.character;
+    for (const id of CLASS_APPEARANCE_IDS) {
+      const option = CLASS_ART[id];
+      options.append(h('button', {
+        class: 'class-option', type: 'button', 'aria-pressed': 'false', 'data-class': id,
+        onclick: () => { this.previewClass = id; this.render(); },
+      }, h('img', { src: option.portrait, alt: '' }), h('span', null, option.name)));
+    }
+    options.append(customOption);
+    const current = { doll: c.doll ?? { ...DEFAULT_DOLL }, gender: c.gender };
+    const apply = h('button', { class: 'btn jade', type: 'button', onclick: () => {
+      const d = this.dollDraft ?? current;
+      s.setDoll(d.doll, d.gender);
+      this.dollDraft = null;
+      this.render();
+    } }) as HTMLButtonElement;
+    const sync = () => {
+      const d = this.dollDraft ?? current;
+      const unchanged = inUse && d.gender === c.gender && JSON.stringify(d.doll) === JSON.stringify(c.doll ?? null);
+      apply.disabled = unchanged;
+      apply.textContent = unchanged ? 'Đã áp dụng' : 'Áp dụng ngoại hình';
+    };
+    this.dollEditor ??= new MaTuDollEditor({
+      ...(this.dollDraft ?? current),
+      onChange: (doll, gender) => { this.dollDraft = { doll, gender }; sync(); },
+    });
+    sync();
+    body.append(
+      this.dollEditor.el,
+      options,
+      h('p', { class: 'class-note muted' }, 'Ngoại hình tự tạo không ảnh hưởng sức mạnh. Giới tính quyết định cách NPC xưng hô với ngươi.'),
+      h('div', { class: 'class-actions' }, apply));
+  }
 
   /** "Tùy chỉnh": drawn look with editable gender and hair colour, previewed with the current robe & weapon. */
   private renderCustomLook(body: HTMLElement, inUse: boolean, options: HTMLElement, customOption: HTMLElement): void {

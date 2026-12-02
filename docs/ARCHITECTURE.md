@@ -109,6 +109,8 @@ Client đánh giá bằng `session.check(conds)` và chạy bằng `session.acti
 
 **Thêm action**: thêm vào union `Action` + helper `A.*` trong `shared/logic/actions.ts`, đăng ký handler ở module sở hữu (`session.actions.register('…', fn)`).
 
+**Ngoại hình ghép Ma Tu (paper doll)**: họa sĩ vẽ bộ phận trên một tấm sheet `tools/paperdoll/ma-tu-parts.png`. Chạy `python tools/paperdoll/build_ma_tu.py` (cần Pillow, numpy, scipy) để cắt từng bộ phận, xóa viền đỏ, đóng gói thành `apps/client/src/art/assets/maTu-doll.png/.json` và lấy hai bảng màu (da, tóc) từ hàng ô tròn dưới đáy sheet. Vị trí/tỉ lệ từng nhóm bộ phận trên thân nằm ở `LAYOUT` trong `art/maTuDoll.ts`; tóc đặt theo khuôn mặt vẽ sẵn trong mảnh tóc, tóc và da được tô lại theo bảng màu. Trong game, hình ghép được đưa vào khung giống ảnh trường phái (`dollSheet` → `TextureFactory.dollSprite`), nên `Player` dùng lại cơ chế tư thế, lật trái/phải và nhún khi đi của `player-art`. Bản lưu: `character.doll` (`shared/save/doll.ts`, kiểm tra bằng zod ở cả server).
+
 ## Kiểm thử
 
 - `npm test`: công thức, quy đổi cảnh giới, hợp đồng save, Condition/Action, toàn vẹn dữ liệu, sinh bản đồ tất định.

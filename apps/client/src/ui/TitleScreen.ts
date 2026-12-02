@@ -1,9 +1,11 @@
 import {
-  CLASSES, CLASS_LIST, ELEMENT_INFO, ITEMS, SKILLS, TECHNIQUES, ZONE_DEFS, realmName,
-  type ClassId, type HumanoidLook, type NewCharacterOptions, type SaveSummary,
+  CLASSES, CLASS_LIST, DEFAULT_DOLL, ELEMENT_INFO, ITEMS, SKILLS, TECHNIQUES, ZONE_DEFS, realmName,
+  type ClassId, type DollData, type HumanoidLook, type NewCharacterOptions, type SaveSummary,
 } from '@tmvd/shared';
 import { CLASS_ART, CLASS_POSES, classPortrait, resolveClassAppearance, type ClassPose } from '../art/classArt';
 import { drawnBust, drawnFigure } from '../art/lookPreview';
+import { dollPortrait, dollReady, loadDoll } from '../art/maTuDoll';
+import { MaTuDollEditor } from './MaTuDollEditor';
 import { formatTime } from '../core/util';
 import { ApiError, type CloudCharacter } from '../modules/save/ApiClient';
 import type { SaveService } from '../modules/save/SaveService';
@@ -90,6 +92,10 @@ function summaryPortrait(s: SaveSummary): { src: string | null; accent: string }
   const a = s.appearance;
   const classId = a ? resolveClassAppearance(a) : s.classId ?? 'kiemTu';
   if (classId) return { src: classPortrait(classId), accent: CLASS_ART[classId].accent };
+  if (a?.doll && s.classId === 'maTu' && a.look === 'custom') {
+    const src = dollPortrait(a.doll);
+    if (src) return { src, accent: '#d35a62' };
+  }
   const look = customLook(a!.gender, a!.hairColor, a!.hairStyle, a!.skinTone, a!.eyeColor, s.classId);
   return { src: drawnBust(look), accent: s.classId === 'maTu' ? '#d35a62' : '#c9a45c' };
 }
@@ -124,6 +130,9 @@ export class TitleScreen {
   private hairStyle: CustomHairStyle = 'crown';
   private skinTone = 2;
   private eyeColor = 0;
+  /** Ma Tu custom look (hand-painted paper doll). */
+  private doll: DollData = { ...DEFAULT_DOLL };
+  private dollEditor: MaTuDollEditor | null = null;
   private name = '';
   private pose = 0;
   private autoplay = true;
@@ -187,6 +196,8 @@ export class TitleScreen {
 
   private startCreate(): void {
     this.step = 0;
+    this.doll = { ...DEFAULT_DOLL };
+    this.dollEditor = null;
     this.pose = 0;
     this.autoplay = true;
     this.msg = '';
@@ -363,6 +374,9 @@ export class TitleScreen {
   }
 
   private renderCharacters(): HTMLElement {
+    if (!dollReady() && this.chars.some((c) => c.summary.appearance?.doll)) {
+      void loadDoll().then(() => { if (this.view === 'characters') this.render(); }, () => undefined);
+    }
     const legacy = this.saves.listLocal();
     const full = this.chars.length >= MAX_CHARACTERS;
     const grid = h('div', { class: 'char-grid' },
@@ -596,7 +610,7 @@ export class TitleScreen {
       h('button', {
         type: 'button', role: 'radio', 'aria-checked': String(this.look === 'custom'),
         class: this.look === 'custom' ? 'on' : '', onclick: () => pick('custom'),
-      }, h('span', { class: 'mode-icon' }, '容'), h('span', null, h('b', null, 'Tùy tạo dung mạo'), h('small', null, 'Tóc · da · ánh mắt'))));
+      }, h('span', { class: 'mode-icon' }, '容'), h('span', null, h('b', null, 'Tùy tạo dung mạo'), h('small', null, maTu ? 'Tóc · dung mạo · y phục · phụ kiện' : 'Tóc · da · ánh mắt'))));
 
     const classPreview = h('div', { class: 'look-class-showcase', style: { '--accent': art.accent } as unknown as Record<string, string> },
       h('div', { class: 'look-figure class', style: { backgroundImage: `url("${art.atlas}")`, backgroundPosition: posePosition(0) }, 'aria-hidden': 'true' }),
@@ -636,9 +650,18 @@ export class TitleScreen {
 
     return h('div', null,
       modeSwitch,
-      this.look === 'class' ? classPreview : customPreview,
+      this.look === 'class' ? classPreview : maTu ? this.maTuEditor().el : customPreview,
       h('p', { class: 'muted small center' }, 'Ngoại hình không ảnh hưởng sức mạnh. Đổi lại bất cứ lúc nào trong game: phím K → Ngoại hình trường phái.'),
       this.nav(() => { this.step = 0; this.render(); }, 'Tiếp: Đạo hiệu →', () => { this.step = 2; this.render(); }));
+  }
+
+  /** One editor instance per creation, so its tab and view survive re-renders. */
+  private maTuEditor(): MaTuDollEditor {
+    this.dollEditor ??= new MaTuDollEditor({
+      doll: this.doll, gender: this.gender,
+      onChange: (doll, gender) => { this.doll = doll; this.gender = gender; this.look = 'custom'; },
+    });
+    return this.dollEditor;
   }
 
   /** Step 3 — name + summary, then create on the server. */
@@ -647,7 +670,8 @@ export class TitleScreen {
     const art = CLASS_ART[this.classId];
     const tech = TECHNIQUES[cls.technique]!;
     const look = customLook(this.gender, this.hair, this.hairStyle, this.skinTone, this.eyeColor, this.classId);
-    const portrait = this.look === 'class' ? classPortrait(this.classId) : drawnBust(look);
+    const dollLook = this.look === 'custom' && this.classId === 'maTu';
+    const portrait = this.look === 'class' ? classPortrait(this.classId) : (dollLook && dollPortrait(this.doll)) || drawnBust(look);
     const input = h('input', {
       class: 'field big', id: 'char-name', maxlength: '24', value: this.name, placeholder: 'Ví dụ: Lâm Phong',
       autocomplete: 'off', spellcheck: 'false', 'aria-describedby': 'char-name-hint',
@@ -692,7 +716,7 @@ export class TitleScreen {
           h('dl', null,
             h('dt', null, 'Công pháp'), h('dd', null, tech.name),
             h('dt', null, 'Kỹ năng đầu'), h('dd', null, SKILLS[tech.skills[0]!.id]?.name ?? '—'),
-            h('dt', null, 'Ngoại hình'), h('dd', null, this.look === 'class' ? `Hình ${cls.name}` : `Tùy chỉnh · ${this.gender === 'nam' ? 'Nam' : 'Nữ'}`)))),
+            h('dt', null, 'Ngoại hình'), h('dd', null, this.look === 'class' ? `Hình ${cls.name}` : `${dollLook ? 'Tùy tạo Ma Tu' : 'Tùy chỉnh'} · ${this.gender === 'nam' ? 'Nam' : 'Nữ'}`)))),
       this.nav(() => { this.step = 1; this.render(); }, this.busy ? 'Đang khai mở…' : 'Bắt đầu tu tiên', submit));
   }
 
@@ -710,6 +734,7 @@ export class TitleScreen {
         hairStyle: this.look === 'class' ? undefined : this.hairStyle,
         skinTone: this.look === 'class' ? undefined : this.skinTone,
         eyeColor: this.look === 'class' ? undefined : this.eyeColor,
+        doll: this.look === 'custom' && this.classId === 'maTu' ? this.doll : undefined,
       });
     } catch (e) {
       this.busy = false;
