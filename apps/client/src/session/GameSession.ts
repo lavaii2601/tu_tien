@@ -6,6 +6,7 @@ import {
 export const HAIR_COLORS = ['#161212', '#34251f', '#594139', '#5a5561', '#4d5278', '#7775a5', '#d9d4db', '#e6d7c5', '#d4a65d', '#7e3e37', '#b17888', '#eee8dc'];
 export const SKIN_TONES = ['#f4ddcf', '#efd0bd', '#e8bea8', '#dca88f', '#c98f72', '#a96f54'];
 export const EYE_COLORS = ['#5b3a2e', '#8b5d2e', '#5e7651', '#617ca8', '#765a98', '#9b4b57'];
+export const MA_TU_ROBE: readonly [string, string] = ['#241a25', '#7a232d'];
 export const CUSTOM_HAIR_STYLES = [
   { id: 'long', label: 'Tóc dài' },
   { id: 'crown', label: 'Quan phát' },
@@ -19,10 +20,11 @@ export type CustomHairStyle = (typeof CUSTOM_HAIR_STYLES)[number]['id'];
 /** Drawn player look — shared by the game and the character-creation preview. */
 export function buildPlayerLook(
   gender: 'nam' | 'nu', hairColor: number, [robe, robe2]: readonly [string, string] | string[], weaponKind: string,
-  hairStyle: CustomHairStyle = gender === 'nam' ? 'crown' : 'long', skinTone = 2, eyeColor = 0,
+  hairStyle: CustomHairStyle = gender === 'nam' ? 'crown' : 'long', skinTone = 2, eyeColor = 0, theme?: 'maTu',
 ): HumanoidLook {
   return {
     gender,
+    theme,
     skin: SKIN_TONES[skinTone] ?? SKIN_TONES[2]!,
     eye: EYE_COLORS[eyeColor] ?? EYE_COLORS[0]!,
     hair: HAIR_COLORS[hairColor] ?? HAIR_COLORS[0]!,
@@ -132,9 +134,10 @@ export class GameSession {
   /** The player's current humanoid look (gender, hair, equipped robe & weapon). */
   playerLook(): HumanoidLook {
     const c = this.state.character;
+    const robe = c.classId === 'maTu' && !this.state.equipment.armor ? MA_TU_ROBE : this.equipment.robeColors();
     return buildPlayerLook(
-      c.gender, c.hairColor, this.equipment.robeColors(), this.equipment.weaponKind(),
-      c.hairStyle, c.skinTone, c.eyeColor,
+      c.gender, c.hairColor, robe, this.equipment.weaponKind(),
+      c.hairStyle, c.skinTone, c.eyeColor, c.classId === 'maTu' ? 'maTu' : undefined,
     );
   }
 

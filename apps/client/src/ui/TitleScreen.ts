@@ -8,7 +8,7 @@ import { formatTime } from '../core/util';
 import { ApiError, type CloudCharacter } from '../modules/save/ApiClient';
 import type { SaveService } from '../modules/save/SaveService';
 import {
-  buildPlayerLook, CUSTOM_HAIR_STYLES, EYE_COLORS, HAIR_COLORS, SKIN_TONES,
+  buildPlayerLook, CUSTOM_HAIR_STYLES, EYE_COLORS, HAIR_COLORS, MA_TU_ROBE, SKIN_TONES,
   type CustomHairStyle,
 } from '../session/GameSession';
 import { clear, h } from './dom';
@@ -80,8 +80,9 @@ function posePosition(i: number): string {
 const STARTER_ROBE = (ITEMS.aoVai?.robe ?? ['#8a7f6a', '#5e5446']) as [string, string];
 const STARTER_WEAPON = ITEMS.gayGo?.weapon?.kind ?? 'quyen';
 
-function customLook(gender: 'nam' | 'nu', hair: number, hairStyle?: CustomHairStyle, skinTone?: number, eyeColor?: number): HumanoidLook {
-  return buildPlayerLook(gender, hair, STARTER_ROBE, STARTER_WEAPON, hairStyle, skinTone, eyeColor);
+function customLook(gender: 'nam' | 'nu', hair: number, hairStyle?: CustomHairStyle, skinTone?: number, eyeColor?: number, classId?: ClassId): HumanoidLook {
+  const maTu = classId === 'maTu';
+  return buildPlayerLook(gender, hair, maTu ? MA_TU_ROBE : STARTER_ROBE, STARTER_WEAPON, hairStyle, skinTone, eyeColor, maTu ? 'maTu' : undefined);
 }
 
 /** Portrait for a character summary: class illustration or drawn look. */
@@ -89,8 +90,8 @@ function summaryPortrait(s: SaveSummary): { src: string | null; accent: string }
   const a = s.appearance;
   const classId = a ? resolveClassAppearance(a) : s.classId ?? 'kiemTu';
   if (classId) return { src: classPortrait(classId), accent: CLASS_ART[classId].accent };
-  const look = customLook(a!.gender, a!.hairColor, a!.hairStyle, a!.skinTone, a!.eyeColor);
-  return { src: drawnBust(look), accent: '#c9a45c' };
+  const look = customLook(a!.gender, a!.hairColor, a!.hairStyle, a!.skinTone, a!.eyeColor, s.classId);
+  return { src: drawnBust(look), accent: s.classId === 'maTu' ? '#d35a62' : '#c9a45c' };
 }
 
 /**
@@ -493,7 +494,12 @@ export class TitleScreen {
       return h('button', {
         type: 'button', role: 'radio', 'aria-checked': String(on), class: `class-pick${on ? ' on' : ''}`,
         style: { '--accent': a.accent } as unknown as Record<string, string>,
-        onclick: () => { this.classId = c.id; this.pose = 0; this.autoplay = true; this.render(); },
+        onclick: () => {
+          const enteringMaTu = c.id === 'maTu' && this.classId !== 'maTu';
+          this.classId = c.id;
+          if (enteringMaTu) { this.hair = 0; this.hairStyle = 'crown'; this.skinTone = 1; this.eyeColor = 5; }
+          this.pose = 0; this.autoplay = true; this.render();
+        },
       }, h('img', { src: a.portrait, alt: '' }), h('span', null, h('b', null, c.name), h('small', null, c.roles[0])));
     }));
 
@@ -569,7 +575,8 @@ export class TitleScreen {
   private stepLook(): HTMLElement {
     const cls = CLASSES[this.classId];
     const art = CLASS_ART[this.classId];
-    const look = customLook(this.gender, this.hair, this.hairStyle, this.skinTone, this.eyeColor);
+    const maTu = this.classId === 'maTu';
+    const look = customLook(this.gender, this.hair, this.hairStyle, this.skinTone, this.eyeColor, this.classId);
     const pick = (mode: 'class' | 'custom') => {
       this.look = mode;
       this.render();
@@ -596,9 +603,9 @@ export class TitleScreen {
       h('div', null, h('span', { class: 'customizer-kicker' }, 'NGOẠI HÌNH TRƯỜNG PHÁI'), h('h2', null, cls.name),
         h('p', null, art.detail), h('p', { class: 'muted' }, 'Ngoại hình minh họa được thiết kế đồng bộ với công pháp khởi đầu.')));
 
-    const customPreview = h('div', { class: 'customizer-shell' },
+    const customPreview = h('div', { class: `customizer-shell${maTu ? ' ma-tu' : ''}` },
       h('section', { class: 'customizer-preview', 'aria-label': 'Xem trước nhân vật' },
-        h('span', { class: 'customizer-kicker' }, 'DUNG MẠO HIỆN TẠI'),
+        h('span', { class: 'customizer-kicker' }, maTu ? 'MA TU · HUYẾT ẢNH' : 'DUNG MẠO HIỆN TẠI'),
         h('div', { class: 'customizer-figure' }, drawnFigure(look, 2.8)),
         h('div', { class: 'customizer-view-label' }, h('span', null, 'Chính diện'), h('span', null, 'Sau lưng')),
         h('p', null, 'Y phục và binh khí sẽ thay đổi theo trang bị trong hành trình.')),
@@ -612,7 +619,7 @@ export class TitleScreen {
         h('section', { class: 'customizer-section' },
           h('header', null, h('span', null, '02'), h('div', null, h('b', null, 'Kiểu tóc'), h('small', null, 'Sáu kiểu phát quan và búi tóc'))),
           h('div', { class: 'hair-style-grid', role: 'group', 'aria-label': 'Kiểu tóc' }, CUSTOM_HAIR_STYLES.map((style) => {
-            const styleLook = customLook(this.gender, this.hair, style.id, this.skinTone, this.eyeColor);
+            const styleLook = customLook(this.gender, this.hair, style.id, this.skinTone, this.eyeColor, this.classId);
             return h('button', {
               type: 'button', class: this.hairStyle === style.id ? 'on' : '', 'aria-pressed': String(this.hairStyle === style.id),
               onclick: () => choose(() => { this.hairStyle = style.id; }),
@@ -623,7 +630,9 @@ export class TitleScreen {
           h('header', null, h('span', null, '03'), h('div', null, h('b', null, 'Khuôn mặt'), h('small', null, 'Sắc da và màu mắt'))),
           h('label', null, 'Sắc da'), swatches('Sắc da', SKIN_TONES, this.skinTone, (i) => { this.skinTone = i; }),
           h('label', null, 'Màu mắt'), swatches('Màu mắt', EYE_COLORS, this.eyeColor, (i) => { this.eyeColor = i; })),
-        h('div', { class: 'customizer-outfit-note' }, h('span', null, '衣'), h('div', null, h('b', null, 'Y phục nhập môn'), h('small', null, 'Áo vải Thanh Hà · thay đổi khi trang bị y phục mới')))));
+        h('div', { class: 'customizer-outfit-note' }, h('span', null, maTu ? '魔' : '衣'), h('div', null,
+          h('b', null, maTu ? 'Huyền Viêm pháp y' : 'Y phục nhập môn'),
+          h('small', null, maTu ? 'Đen huyền · đỏ máu · kim văn, riêng cho Ma Tu' : 'Áo vải Thanh Hà · thay đổi khi trang bị y phục mới')))));
 
     return h('div', null,
       modeSwitch,
@@ -637,7 +646,7 @@ export class TitleScreen {
     const cls = CLASSES[this.classId];
     const art = CLASS_ART[this.classId];
     const tech = TECHNIQUES[cls.technique]!;
-    const look = customLook(this.gender, this.hair, this.hairStyle, this.skinTone, this.eyeColor);
+    const look = customLook(this.gender, this.hair, this.hairStyle, this.skinTone, this.eyeColor, this.classId);
     const portrait = this.look === 'class' ? classPortrait(this.classId) : drawnBust(look);
     const input = h('input', {
       class: 'field big', id: 'char-name', maxlength: '24', value: this.name, placeholder: 'Ví dụ: Lâm Phong',

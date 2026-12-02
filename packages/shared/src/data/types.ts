@@ -173,6 +173,7 @@ export type HeldItem = WeaponKind | 'cung' | 'giao' | 'none' | 'hoe' | 'book';
 
 export interface HumanoidLook {
   gender: 'nam' | 'nu';
+  theme?: 'maTu';
   skin?: string;
   eye?: string;
   hair: string;

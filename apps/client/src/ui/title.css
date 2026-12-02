@@ -269,6 +269,22 @@ button.link { background: none; border: 0; padding: 0; color: var(--gold-2); cur
 .customizer-outfit-note b { color: var(--parchment); font-size: 13px; }
 .customizer-outfit-note small { margin-top: 2px; font-size: 11px; }
 
+/* Ma Tu uses its own blood-red appearance language; other classes keep the neutral studio. */
+.customizer-shell.ma-tu .customizer-preview {
+  border-color: rgba(196, 68, 78, .46);
+  background: radial-gradient(circle at 50% 43%, rgba(149, 34, 50, .34), transparent 37%), linear-gradient(180deg, #21151c, #0d090d 92%);
+  box-shadow: inset 0 0 40px rgba(103, 17, 30, .22);
+}
+.customizer-shell.ma-tu .customizer-kicker { color: #ef8b86; text-shadow: 0 0 14px rgba(213, 57, 69, .48); }
+.customizer-shell.ma-tu .customizer-controls { border-color: rgba(196, 68, 78, .38); background: linear-gradient(145deg, rgba(48, 19, 27, .62), rgba(8, 7, 10, .46)); }
+.customizer-shell.ma-tu .customizer-section { border-color: rgba(191, 66, 75, .2); }
+.customizer-shell.ma-tu .customizer-section header > span { color: #fff0d3; background: linear-gradient(135deg, #9f2835, #d35a57); box-shadow: 0 0 12px rgba(201, 55, 66, .28); }
+.customizer-shell.ma-tu .customizer-segment button.on,
+.customizer-shell.ma-tu .hair-style-grid button.on { border-color: #d96668; background: rgba(126, 29, 41, .25); box-shadow: inset 0 -2px #a82d3b; }
+.customizer-shell.ma-tu .customizer-swatch.on { border-color: #ef8b86; box-shadow: 0 0 0 2px #170c10, 0 0 0 3px #c64753; }
+.customizer-shell.ma-tu .customizer-outfit-note { border-color: rgba(203, 70, 79, .42); background: rgba(102, 22, 34, .13); }
+.customizer-shell.ma-tu .customizer-outfit-note > span { color: #f09a86; background: radial-gradient(circle, #8e2633, #36121a); }
+
 .name-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 26px; align-items: start; max-width: 880px; margin: 0 auto; }
 .name-form label { display: block; font-size: 13px; color: var(--muted); letter-spacing: 0.08em; margin-bottom: 6px; }
 input.field.big { width: 100%; font-size: 20px; padding: 10px 12px; }

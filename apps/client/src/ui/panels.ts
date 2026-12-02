@@ -10,7 +10,7 @@ import { CONTROLS_HELP, SKILL_KEY_LABELS } from '../config';
 import { formatTime } from '../core/util';
 import { SLOT_NAMES } from '../modules/equipment/EquipmentSystem';
 import {
-  buildPlayerLook, CUSTOM_HAIR_STYLES, EYE_COLORS, HAIR_COLORS, SKIN_TONES,
+  buildPlayerLook, CUSTOM_HAIR_STYLES, EYE_COLORS, HAIR_COLORS, MA_TU_ROBE, SKIN_TONES,
   type CustomHairStyle,
 } from '../session/GameSession';
 import './appearance.css';
@@ -296,6 +296,7 @@ export class SkillPanel extends Panel {
     const hairStyle = this.customHairStyle ?? c.hairStyle ?? (gender === 'nam' ? 'crown' : 'long');
     const skinTone = this.customSkinTone ?? c.skinTone ?? 2;
     const eyeColor = this.customEyeColor ?? c.eyeColor ?? 0;
+    const maTu = c.classId === 'maTu';
     for (const id of CLASS_APPEARANCE_IDS) {
       const option = CLASS_ART[id];
       options.append(h('button', {
@@ -304,14 +305,15 @@ export class SkillPanel extends Panel {
       }, h('img', { src: option.portrait, alt: '' }), h('span', null, option.name)));
     }
     options.append(customOption);
-    const look = buildPlayerLook(gender, hair, s.equipment.robeColors(), s.equipment.weaponKind(), hairStyle, skinTone, eyeColor);
+    const robe = maTu && !s.state.equipment.armor ? MA_TU_ROBE : s.equipment.robeColors();
+    const look = buildPlayerLook(gender, hair, robe, s.equipment.weaponKind(), hairStyle, skinTone, eyeColor, maTu ? 'maTu' : undefined);
     const unchanged = inUse && gender === c.gender && hair === c.hairColor && hairStyle === c.hairStyle
       && skinTone === c.skinTone && eyeColor === c.eyeColor;
     body.append(
-      h('div', { class: 'class-preview custom custom-appearance-editor' },
-        h('div', { class: 'class-preview-figure' }, h('span', { class: 'appearance-preview-label' }, 'XEM TRƯỚC'), drawnFigure(look, 2.2), h('small', null, 'Chính diện · Sau lưng')),
+      h('div', { class: `class-preview custom custom-appearance-editor${maTu ? ' ma-tu' : ''}` },
+        h('div', { class: 'class-preview-figure' }, h('span', { class: 'appearance-preview-label' }, maTu ? 'MA TU · HUYẾT ẢNH' : 'XEM TRƯỚC'), drawnFigure(look, 2.2), h('small', null, 'Chính diện · Sau lưng')),
         h('div', { class: 'class-preview-copy appearance-controls' },
-          h('div', { class: 'appearance-title' }, h('div', null, h('h3', null, 'Tùy tạo dung mạo'), h('p', { class: 'muted' }, inUse ? 'Đang dùng ngoại hình tùy chọn.' : 'Xem thử — chưa áp dụng.')),
+          h('div', { class: 'appearance-title' }, h('div', null, h('h3', null, maTu ? 'Ma Tu dung mạo' : 'Tùy tạo dung mạo'), h('p', { class: 'muted' }, inUse ? 'Đang dùng ngoại hình tùy chọn.' : 'Xem thử — chưa áp dụng.')),
             h('span', { class: 'appearance-status' }, unchanged ? 'ĐÃ ÁP DỤNG' : 'BẢN XEM TRƯỚC')),
           h('div', { class: 'appearance-field' }, h('label', null, 'Dáng người'),
             h('div', { class: 'appearance-segment', role: 'group', 'aria-label': 'Giới tính' }, (['nam', 'nu'] as const).map((g) => h('button', {
